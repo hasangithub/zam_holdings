@@ -1,45 +1,79 @@
+
 @extends('layouts.app')
 
-@section('title','Create Shipment Plan')
+@section('title', 'Create Shipment Plan')
 
 @section('content')
 
 <div class="container-fluid">
 
-    <div class="card card-primary card-outline">
+    <div class="card card-outline card-primary shadow-sm">
 
-        <div class="card-header">
-            <h3 class="card-title">Step 1: Select Items</h3>
+        <div class="card-header py-2">
+            <h3 class="card-title font-weight-bold">
+                <i class="fas fa-boxes mr-1"></i>
+                Step 1: Select Items and Customers
+            </h3>
         </div>
 
-        <div class="card-body">
+        <div class="card-body p-3">
 
             <form method="POST" action="{{ route('shipment-plans.store') }}">
                 @csrf
 
                 <input type="hidden" name="step" value="1">
-                <div class="form-group">
 
-                    <label>Select Items</label>
+                <div class="row">
 
-                    <select name="selected_items[]" class="tom-select" multiple>
+                    <div class="col-md-6">
 
-                        @foreach($items as $item)
-                        <option value="{{ $item->id }}" data-search="{{ $item->name }} {{ $item->item_code }} {{ $item->category->name ?? '' }}">
-                            {{ $item->name }}
-                        </option>
-                        @endforeach
+                        <div class="form-group">
+                            <label>Select Items <span class="text-danger">*</span></label>
 
-                    </select>
+                            <select name="selected_items[]"
+                                    class="form-control tom-select"
+                                    multiple required>
+
+                                @foreach($items as $item)
+                                    <option value="{{ $item->id }}">
+                                        {{ $item->name }}
+                                    </option>
+                                @endforeach
+
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="form-group">
+                            <label>Select Customers</label>
+
+                            <select name="selected_customers[]"
+                                    class="form-control tom-select"
+                                    multiple>
+
+                                @foreach($customers as $customer)
+                                    <option value="{{ $customer->id }}">
+                                        {{ $customer->name }}
+                                    </option>
+                                @endforeach
+
+                            </select>
+                        </div>
+
+                    </div>
 
                 </div>
 
-                <button type="submit"
-                    class="btn btn-primary float-right">
+                <hr>
 
-                    Next Step →
-
-                </button>
+                <div class="text-right">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        Next Step <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
 
             </form>
 
@@ -53,18 +87,18 @@
 
 @push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
 
-        new TomSelect('.tom-select', {
+    document.querySelectorAll('.tom-select').forEach(function (element) {
+
+        new TomSelect(element, {
             plugins: ['remove_button'],
-
-            searchField: [
-                'text',
-                'search'
-            ],
-
-            placeholder: 'Select items...'
+            placeholder: 'Select...',
+            searchField: ['text']
         });
+
     });
+
+});
 </script>
 @endpush

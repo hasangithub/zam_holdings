@@ -11,6 +11,7 @@ class ShipmentPlanItem extends Model
 
         'shipment_plan_id',
         'item_id',
+        'actual_weight',
     ];
 
     public function shipmentPlan()

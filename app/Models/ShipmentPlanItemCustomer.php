@@ -10,6 +10,7 @@ class ShipmentPlanItemCustomer extends Model
 
         'shipment_plan_item_id',
         'customer_id',
+        'custom_customer_name',
         'planned_weight',
     ];
 
