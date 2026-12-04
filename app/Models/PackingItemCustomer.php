@@ -10,6 +10,7 @@ class PackingItemCustomer extends Model
 
         'packing_item_id',
         'customer_id',
+        'custom_customer_name',
         'packed_weight',
     ];
 

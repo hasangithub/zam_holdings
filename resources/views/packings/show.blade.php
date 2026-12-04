@@ -1,6 +1,7 @@
+
 @extends('layouts.app')
 
-@section('title','View Shipment Plan')
+@section('title', 'View Shipment Plan')
 
 @section('content')
 
@@ -9,17 +10,24 @@
     <div class="card card-outline card-primary">
 
         <div class="card-header">
+
             <h3 class="card-title">
                 <i class="fas fa-list mr-1"></i>
                 Shipment Weight #{{ $packing->packing_no }}
             </h3>
+
             <div class="card-tools">
+
                 <a href="{{ route('packings.pdf', $packing->id) }}"
-                    target="_blank"
-                    class="btn btn-sm btn-danger">
+                   target="_blank"
+                   class="btn btn-sm btn-danger">
+
                     <i class="fas fa-file-pdf"></i> PDF
+
                 </a>
+
             </div>
+
         </div>
 
         <div class="card-body">
@@ -33,222 +41,329 @@
                         <tr>
 
                             <th>Item</th>
-                            <th>Actual Weight</th>
+
+                            <th class="text-right">Actual Weight</th>
+
+                            {{-- EXISTING CUSTOMERS --}}
                             @foreach($customers as $customer)
-                            <th>{{ $customer->name }}</th>
+
+                                <th class="text-right">
+                                    {{ $customer->name }}
+                                </th>
+
                             @endforeach
-                            <th>Customer Total</th>
-                            <th>Reject</th>
-                            <th>Market</th>
-                            <th>Stock</th>
-                            <th>Total Allocated</th>
-                            <th>Difference</th>
+
+                            {{-- CUSTOM CUSTOMERS --}}
+                            @foreach($customCustomers as $customCustomer)
+
+                                <th class="text-right">
+                                    {{ $customCustomer }}
+                                </th>
+
+                            @endforeach
+
+                            <th class="text-right">Customer Total</th>
+                            <th class="text-right">Reject</th>
+                            <th class="text-right">Market</th>
+                            <th class="text-right">Stock</th>
+                            <th class="text-right">Total Allocated</th>
+                            <th class="text-right">Difference</th>
+
                         </tr>
+
                     </thead>
 
                     <tbody>
-                        @php
-                        $currentCategory = null;
-                        $catActual = 0;
-                        $catCustomer = 0;
-                        $catReject = 0;
-                        $catMarket = 0;
-                        $catStock = 0;
-                        $catAllocated = 0;
-                        $catDifference = 0;
-                        @endphp
-
-                        @foreach($packing->items as $packingItem)
-
-
-                        {{-- CATEGORY CHANGE --}}
-                        @if($currentCategory != $packingItem->item->category_id)
-
-
-                        {{-- PREVIOUS CATEGORY TOTAL --}}
-                        @if($currentCategory != null)
-
-                        <tr class="table-warning font-weight-bold">
-                            <td class="text-right">
-                                Category Total
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catActual,2) }}
-                            </td>
-                            @foreach($customers as $customer)
-                            <td></td>
-                            @endforeach
-                            <td class="text-right">
-                                {{ number_format($catCustomer,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catReject,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catMarket,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catStock,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catAllocated,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catDifference,2) }}
-                            </td>
-                        </tr>
-
-                        @endif
 
                         @php
 
-                        $currentCategory = $packingItem->item->category_id;
+                            $currentCategory = null;
 
-                        $catActual = 0;
-                        $catCustomer = 0;
-                        $catReject = 0;
-                        $catMarket = 0;
-                        $catStock = 0;
-                        $catAllocated = 0;
-                        $catDifference = 0;
-
-                        @endphp
-
-                        <tr class="bg-primary text-white">
-                            <td colspan="{{ $customers->count()+8 }}">
-                                <i class="fas fa-folder"></i>
-                                {{ $packingItem->item->category->name }}
-                            </td>
-                        </tr>
-                        @endif
-                        {{-- ITEM CALCULATION --}}
-                        @php
-                        $customerTotal = $packingItem->customers->sum('packed_weight');
-                        $totalAllocated =
-                        $customerTotal +
-                        $packingItem->reject +
-                        $packingItem->market +
-                        $packingItem->stock;
-                        $difference =
-                        $packingItem->actual_weight -
-                        $totalAllocated;
-
-                        // CATEGORY TOTALS
-                        $catActual += $packingItem->actual_weight;
-                        $catCustomer += $customerTotal;
-                        $catReject += $packingItem->reject;
-                        $catMarket += $packingItem->market;
-                        $catStock += $packingItem->stock;
-                        $catAllocated += $totalAllocated;
-                        $catDifference += $difference;
+                            $catActual = 0;
+                            $catCustomer = 0;
+                            $catReject = 0;
+                            $catMarket = 0;
+                            $catStock = 0;
+                            $catAllocated = 0;
+                            $catDifference = 0;
 
                         @endphp
-                        <tr>
-                            <td>
-                                <strong>
-                                    {{ $packingItem->item->name }}
-                                </strong>
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($packingItem->actual_weight,2) }}
-                            </td>
-                            {{-- CUSTOMER WEIGHTS --}}
 
-                            @foreach($customers as $customer)
+                        @forelse($packing->items as $packingItem)
 
-                            <td class="text-right">
-                                @php
+                            @php
 
-                                $weight = $packingItem->customers
-                                ->where('customer_id',$customer->id)
-                                ->sum('packed_weight');
+                                $categoryId = optional($packingItem->item)->category_id ?? 'uncategorized';
 
-                                @endphp
+                                $categoryName = optional(optional($packingItem->item)->category)->name
+                                    ?? 'Uncategorized';
 
+                                // Customer total includes existing and custom customers
+                                $customerTotal = $packingItem->customers
+                                    ->sum('packed_weight');
 
-                                @if($weight > 0)
+                                $actualWeight = (float) ($packingItem->actual_weight ?? 0);
 
-                                {{ number_format($weight,2) }}
+                                $reject = (float) ($packingItem->reject ?? 0);
+                                $market = (float) ($packingItem->market ?? 0);
+                                $stock = (float) ($packingItem->stock ?? 0);
 
-                                @else
+                                $totalAllocated =
+                                    $customerTotal +
+                                    $reject +
+                                    $market +
+                                    $stock;
 
-                                -
+                                $difference = $actualWeight - $totalAllocated;
+
+                            @endphp
+
+                            {{-- CATEGORY CHANGE --}}
+                            @if($currentCategory !== $categoryId)
+
+                                {{-- PREVIOUS CATEGORY TOTAL --}}
+                                @if($currentCategory !== null)
+
+                                    <tr class="table-warning font-weight-bold">
+
+                                        <td class="text-right">
+                                            Category Total
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catActual, 2) }}
+                                        </td>
+
+                                        @foreach($customers as $customer)
+                                            <td></td>
+                                        @endforeach
+
+                                        @foreach($customCustomers as $customCustomer)
+                                            <td></td>
+                                        @endforeach
+
+                                        <td class="text-right">
+                                            {{ number_format($catCustomer, 2) }}
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catReject, 2) }}
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catMarket, 2) }}
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catStock, 2) }}
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catAllocated, 2) }}
+                                        </td>
+
+                                        <td class="text-right">
+                                            {{ number_format($catDifference, 2) }}
+                                        </td>
+
+                                    </tr>
 
                                 @endif
 
+                                {{-- RESET CATEGORY TOTALS --}}
+                                @php
 
-                            </td>
-                            @endforeach
+                                    $currentCategory = $categoryId;
 
-                            <td class="text-right font-weight-bold">
-                                {{ number_format($customerTotal,2) }}
-                            </td>
+                                    $catActual = 0;
+                                    $catCustomer = 0;
+                                    $catReject = 0;
+                                    $catMarket = 0;
+                                    $catStock = 0;
+                                    $catAllocated = 0;
+                                    $catDifference = 0;
 
-                            <td class="text-right">
-                                {{ number_format($packingItem->reject,2) }}
-                            </td>
+                                @endphp
 
-                            <td class="text-right">
-                                {{ number_format($packingItem->market,2) }}
-                            </td>
+                                {{-- CATEGORY HEADING --}}
+                                <tr class="bg-primary text-white">
 
-                            <td class="text-right">
-                                {{ number_format($packingItem->stock,2) }}
-                            </td>
+                                    <td colspan="{{ 8 + $customers->count() + $customCustomers->count() }}">
 
-                            <td class="text-right font-weight-bold">
-                                {{ number_format($totalAllocated,2) }}
-                            </td>
+                                        <i class="fas fa-folder"></i>
+                                        {{ $categoryName }}
 
-                            <td class="text-right font-weight-bold 
-    {{ $difference == 0 ? 'text-success' : 'text-danger' }}">
+                                    </td>
 
-                                {{ number_format($difference,2) }}
+                                </tr>
 
-                            </td>
-                        </tr>
-                        @endforeach
+                            @endif
+
+                            {{-- ADD TO CATEGORY TOTALS --}}
+                            @php
+
+                                $catActual += $actualWeight;
+                                $catCustomer += $customerTotal;
+                                $catReject += $reject;
+                                $catMarket += $market;
+                                $catStock += $stock;
+                                $catAllocated += $totalAllocated;
+                                $catDifference += $difference;
+
+                            @endphp
+
+                            {{-- ITEM ROW --}}
+                            <tr>
+
+                                <td>
+                                    <strong>
+                                        {{ optional($packingItem->item)->name ?? 'Unknown Item' }}
+                                    </strong>
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($actualWeight, 2) }}
+                                </td>
+
+                                {{-- EXISTING CUSTOMER WEIGHTS --}}
+                                @foreach($customers as $customer)
+
+                                    @php
+
+                                        $weight = $packingItem->customers
+                                            ->where('customer_id', $customer->id)
+                                            ->sum('packed_weight');
+
+                                    @endphp
+
+                                    <td class="text-right">
+
+                                        {{ $weight > 0 ? number_format($weight, 2) : '-' }}
+
+                                    </td>
+
+                                @endforeach
+
+                                {{-- CUSTOM CUSTOMER WEIGHTS --}}
+                                @foreach($customCustomers as $customCustomer)
+
+                                    @php
+
+                                        $weight = $packingItem->customers
+                                            ->where('custom_customer_name', $customCustomer)
+                                            ->sum('packed_weight');
+
+                                    @endphp
+
+                                    <td class="text-right">
+
+                                        {{ $weight > 0 ? number_format($weight, 2) : '-' }}
+
+                                    </td>
+
+                                @endforeach
+
+                                <td class="text-right font-weight-bold">
+                                    {{ number_format($customerTotal, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($reject, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($market, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($stock, 2) }}
+                                </td>
+
+                                <td class="text-right font-weight-bold">
+                                    {{ number_format($totalAllocated, 2) }}
+                                </td>
+
+                                <td class="text-right font-weight-bold
+                                    {{ abs($difference) < 0.000001 ? 'text-success' : 'text-danger' }}">
+
+                                    {{ number_format($difference, 2) }}
+
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr>
+                                <td colspan="{{ 8 + $customers->count() + $customCustomers->count() }}"
+                                    class="text-center">
+
+                                    No packing items found.
+
+                                </td>
+                            </tr>
+
+                        @endforelse
+
                         {{-- LAST CATEGORY TOTAL --}}
+                        @if($currentCategory !== null)
 
-                        <tr class="table-warning font-weight-bold">
+                            <tr class="table-warning font-weight-bold">
 
-                            <td class="text-right">
-                                Category Total
-                            </td>
+                                <td class="text-right">
+                                    Category Total
+                                </td>
 
-                            <td class="text-right">
-                                {{ number_format($catActual,2) }}
-                            </td>
+                                <td class="text-right">
+                                    {{ number_format($catActual, 2) }}
+                                </td>
 
-                            @foreach($customers as $customer)
+                                @foreach($customers as $customer)
+                                    <td></td>
+                                @endforeach
 
-                            <td></td>
+                                @foreach($customCustomers as $customCustomer)
+                                    <td></td>
+                                @endforeach
 
-                            @endforeach
-                            <td class="text-right">
-                                {{ number_format($catCustomer,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catReject,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catMarket,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catStock,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catAllocated,2) }}
-                            </td>
-                            <td class="text-right">
-                                {{ number_format($catDifference,2) }}
-                            </td>
-                        </tr>
+                                <td class="text-right">
+                                    {{ number_format($catCustomer, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($catReject, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($catMarket, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($catStock, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($catAllocated, 2) }}
+                                </td>
+
+                                <td class="text-right">
+                                    {{ number_format($catDifference, 2) }}
+                                </td>
+
+                            </tr>
+
+                        @endif
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </div>
+
     </div>
+
 </div>
 
 @endsection

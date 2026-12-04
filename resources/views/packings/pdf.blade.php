@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -106,6 +107,33 @@
 
 <body>
 
+    @php
+        // Get all custom customer names used in this packing
+        $customCustomers = $packing->items
+            ->flatMap(function ($item) {
+                return $item->customers->pluck('custom_customer_name');
+            })
+            ->filter(function ($name) {
+                return trim((string) $name) !== '';
+            })
+            ->map(function ($name) {
+                return trim($name);
+            })
+            ->unique()
+            ->values();
+
+        // Number of customer columns
+        $totalCustomerColumns = $customers->count() + $customCustomers->count();
+
+        // Total table columns
+        $totalColumns = $totalCustomerColumns + 8;
+
+        // Group items by category
+        $categoryGroups = $packing->items->groupBy(function ($item) {
+            return optional($item->item)->category_id ?? 'uncategorized';
+        });
+    @endphp
+
     <div class="header">
         <h2>PACKING WEIGHT REPORT</h2>
         <p>Packing No: {{ $packing->packing_no }}</p>
@@ -117,6 +145,7 @@
                 <strong>Packing No:</strong>
                 {{ $packing->packing_no }}
             </td>
+
             <td>
                 <strong>Generated Date:</strong>
                 {{ now()->format('Y-m-d') }}
@@ -131,8 +160,14 @@
                 <th style="width: 11%;">Item</th>
                 <th style="width: 8%;">Actual Weight</th>
 
+                {{-- EXISTING CUSTOMERS --}}
                 @foreach($customers as $customer)
                     <th>{{ $customer->name }}</th>
+                @endforeach
+
+                {{-- CUSTOM CUSTOMERS --}}
+                @foreach($customCustomers as $customCustomer)
+                    <th>{{ $customCustomer }}</th>
                 @endforeach
 
                 <th style="width: 8%;">Customer Total</th>
@@ -146,16 +181,10 @@
 
         <tbody>
 
-            @php
-                $categoryGroups = $packing->items->groupBy(function ($item) {
-                    return $item->item->category_id;
-                });
-            @endphp
-
             @forelse($categoryGroups as $categoryItems)
 
                 @php
-                    $category = $categoryItems->first()->item->category;
+                    $category = optional($categoryItems->first()->item)->category;
 
                     $catActual = 0;
                     $catCustomer = 0;
@@ -166,8 +195,9 @@
                     $catDifference = 0;
                 @endphp
 
+                {{-- CATEGORY HEADING --}}
                 <tr class="category-row">
-                    <td colspan="{{ $customers->count() + 8 }}">
+                    <td colspan="{{ $totalColumns }}">
                         {{ $category->name ?? 'Uncategorized' }}
                     </td>
                 </tr>
@@ -177,34 +207,40 @@
                     @php
                         $customerTotal = $packingItem->customers->sum('packed_weight');
 
+                        $actualWeight = (float) ($packingItem->actual_weight ?? 0);
+                        $reject = (float) ($packingItem->reject ?? 0);
+                        $market = (float) ($packingItem->market ?? 0);
+                        $stock = (float) ($packingItem->stock ?? 0);
+
                         $totalAllocated =
                             $customerTotal +
-                            $packingItem->reject +
-                            $packingItem->market +
-                            $packingItem->stock;
+                            $reject +
+                            $market +
+                            $stock;
 
-                        $difference =
-                            $packingItem->actual_weight -
-                            $totalAllocated;
+                        $difference = $actualWeight - $totalAllocated;
 
-                        $catActual += $packingItem->actual_weight;
+                        // Category totals
+                        $catActual += $actualWeight;
                         $catCustomer += $customerTotal;
-                        $catReject += $packingItem->reject;
-                        $catMarket += $packingItem->market;
-                        $catStock += $packingItem->stock;
+                        $catReject += $reject;
+                        $catMarket += $market;
+                        $catStock += $stock;
                         $catAllocated += $totalAllocated;
                         $catDifference += $difference;
                     @endphp
 
                     <tr>
+
                         <td class="item">
-                            {{ $packingItem->item->name ?? '' }}
+                            {{ optional($packingItem->item)->name ?? '' }}
                         </td>
 
                         <td>
-                            {{ number_format($packingItem->actual_weight, 2) }}
+                            {{ number_format($actualWeight, 2) }}
                         </td>
 
+                        {{-- EXISTING CUSTOMER WEIGHTS --}}
                         @foreach($customers as $customer)
 
                             @php
@@ -219,41 +255,65 @@
 
                         @endforeach
 
+                        {{-- CUSTOM CUSTOMER WEIGHTS --}}
+                        @foreach($customCustomers as $customCustomer)
+
+                            @php
+                                $weight = $packingItem->customers
+                                    ->where('custom_customer_name', $customCustomer)
+                                    ->sum('packed_weight');
+                            @endphp
+
+                            <td>
+                                {{ $weight > 0 ? number_format($weight, 2) : '-' }}
+                            </td>
+
+                        @endforeach
+
                         <td>
                             {{ number_format($customerTotal, 2) }}
                         </td>
 
                         <td>
-                            {{ number_format($packingItem->reject, 2) }}
+                            {{ number_format($reject, 2) }}
                         </td>
 
                         <td>
-                            {{ number_format($packingItem->market, 2) }}
+                            {{ number_format($market, 2) }}
                         </td>
 
                         <td>
-                            {{ number_format($packingItem->stock, 2) }}
+                            {{ number_format($stock, 2) }}
                         </td>
 
                         <td>
                             {{ number_format($totalAllocated, 2) }}
                         </td>
 
-                        <td class="{{ $difference == 0 ? 'positive' : 'negative' }}">
+                        <td class="{{ abs($difference) < 0.000001 ? 'positive' : 'negative' }}">
                             {{ number_format($difference, 2) }}
                         </td>
+
                     </tr>
 
                 @endforeach
 
                 {{-- CATEGORY TOTAL --}}
-
                 <tr class="total-row">
+
                     <td>Category Total</td>
 
-                    <td>{{ number_format($catActual, 2) }}</td>
+                    <td>
+                        {{ number_format($catActual, 2) }}
+                    </td>
 
+                    {{-- EXISTING CUSTOMER EMPTY CELLS --}}
                     @foreach($customers as $customer)
+                        <td></td>
+                    @endforeach
+
+                    {{-- CUSTOM CUSTOMER EMPTY CELLS --}}
+                    @foreach($customCustomers as $customCustomer)
                         <td></td>
                     @endforeach
 
@@ -263,13 +323,13 @@
                     <td>{{ number_format($catStock, 2) }}</td>
                     <td>{{ number_format($catAllocated, 2) }}</td>
                     <td>{{ number_format($catDifference, 2) }}</td>
+
                 </tr>
 
             @empty
 
                 <tr>
-                    <td colspan="{{ $customers->count() + 8 }}"
-                        style="text-align:center;">
+                    <td colspan="{{ $totalColumns }}" style="text-align:center;">
                         No packing items found
                     </td>
                 </tr>
@@ -277,6 +337,7 @@
             @endforelse
 
         </tbody>
+
     </table>
 
     <div class="footer">
