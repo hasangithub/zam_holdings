@@ -1182,6 +1182,8 @@ class FreightController extends Controller
             ->where('freight_service_id', $freightService->id)
             ->get();
 
+        $freightIds = $freights->pluck('id');
+
         $all = $request->boolean('all');
 
         $fromDate = $request->input(
@@ -1248,14 +1250,12 @@ class FreightController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $payments = FreightCurrencyPayment::where('freight_id', $sale->id)
+        $currencyPayments = FreightCurrencyPayment::whereIn('freight_id', $freightIds)
             ->where('branch_id', $sale->branch_id)
             ->where('currency', $currency)
             ->get();
 
-
-
-        foreach ($payments as $payment) {
+        foreach ($currencyPayments as $payment) {
 
             $ledger->push([
                 'date' => $payment->payment_date,
@@ -1356,12 +1356,7 @@ class FreightController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $currencyPayments = FreightCurrencyPayment::where('freight_id', $sale->id)
-            ->where('branch_id', $sale->branch_id)
-            ->where('currency', $currency)
-            ->latest('payment_date')
-            ->get();
-
+       
         return view('freight_expenses.currency-statement', compact(
             'freightService',
             'freights',
@@ -1380,38 +1375,52 @@ class FreightController extends Controller
         ));
     }
 
-    public function storeCurrencyPayment(Request $request, $id, $currency)
-    {
-        $currencyOptions = ['USD', 'SAR', 'AED', 'EUR'];
-        $branchId = auth()->user()->branch_id;
+public function storeCurrencyPayment(Request $request, $id, $currency)
+{
+    $currencyOptions = ['USD', 'SAR', 'AED', 'EUR'];
+    $normalizedCurrency = strtoupper((string) $currency);
 
-        abort_unless(in_array($currency, $currencyOptions), 404);
+    abort_unless(in_array($normalizedCurrency, $currencyOptions, true), 404);
 
-        $request->validate([
-            'payment_date' => 'required|date',
-            'amount' => 'required|numeric|gt:0',
-            'reference' => 'nullable|string|max:255',
-            'note' => 'nullable|string',
-        ]);
+    $user = $request->user();
+    $branchId = $user?->branch_id;
 
-        $freightService = FreightService::where('id', $id)->firstOrFail();
+    abort_if(is_null($branchId), 422, 'Authenticated user does not have a branch assigned.');
 
-        FreightCurrencyPayment::create([
-            'freight_id' => $request->freight_id,
-            'branch_id' => $branchId,
-            'currency' => $currency,
-            'payment_date' => $request->payment_date,
-            'amount' => $request->amount,
-            'reference' => $request->reference,
-            'note' => $request->note,
-            'created_by' => auth()->id(),
-        ]);
+    $freightService = FreightService::findOrFail($id);
 
-        return redirect()
-            ->route('freight-expenses.currency-statement', [$freightService->id, $currency])
-            ->with('success', 'Currency payment saved successfully.');
+    $validated = $request->validate([
+        'payment_date' => ['required', 'date'],
+        'amount'       => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+        'reference'    => ['nullable', 'string', 'max:255'],
+        'note'         => ['nullable', 'string', 'max:2000'],
+    ]);
+
+    try {
+        DB::transaction(function () use ($freightService, $branchId, $normalizedCurrency, $validated, $user) {
+            FreightCurrencyPayment::create([
+                'freight_id'   => $freightService->id,
+                'branch_id'    => $branchId,
+                'currency'     => $normalizedCurrency,
+                'payment_date' => $validated['payment_date'],
+                'amount'       => round((float) $validated['amount'], 2),
+                'reference'    => isset($validated['reference']) ? trim($validated['reference']) : null,
+                'note'         => isset($validated['note']) ? trim($validated['note']) : null,
+                'created_by'   => $user->id,
+            ]);
+        });
+    } catch (\Throwable $e) {
+        report($e);
+
+        return back()
+            ->withInput()
+            ->with('error', 'Could not save currency payment. Please check the details and try again.');
     }
 
+    return redirect()
+        ->route('freight-expenses.currency-statement', [$freightService->id, $normalizedCurrency])
+        ->with('success', 'Currency payment saved successfully.');
+}
     public function updateCurrencyPayment(Request $request, $id, $currency, $paymentId)
     {
         $currencyOptions = ['USD', 'SAR', 'AED', 'EUR'];
@@ -1458,14 +1467,13 @@ class FreightController extends Controller
             ->firstOrFail();
 
         $payment = FreightCurrencyPayment::where('id', $paymentId)
-            ->where('freight_service_id', $freightService->id)
             ->where('currency', $currency)
             ->firstOrFail();
 
         $payment->delete();
 
         return redirect()
-            ->route('customers.currency-statement', [
+            ->route('freight-expenses.currency-statement', [
                 $freightService->id,
                 $currency,
             ])
