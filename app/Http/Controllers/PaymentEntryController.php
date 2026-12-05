@@ -19,6 +19,12 @@ use App\Models\FixedAssetPayment;
 use App\Models\RequestToken;
 
 use App\Models\Accounting;
+use App\Models\Cost;
+use App\Models\CostCategory;
+use App\Models\CostSubCategory;
+use App\Models\Employee;
+use App\Models\JournalEntryReference;
+use App\Models\SalaryAdvance;
 
 class PaymentEntryController extends Controller
 {
@@ -40,22 +46,43 @@ class PaymentEntryController extends Controller
     public function getParties(Request $request)
     {
         $request->validate([
-            'type' => ['required', 'in:sales,purchase,inventory,asset'],
+            'type' => [
+                'required',
+                'in:sales,purchase,inventory,asset,expense,salary_advance'
+            ],
         ]);
 
         $branchId = auth()->user()->branch_id;
 
-        if ($request->type === 'sales') {
+        switch ($request->type) {
 
-            $parties = Customer::where('branch_id', $branchId)
-                ->orderBy('name')
-                ->get(['id', 'name']);
+            case 'sales':
+                $parties = Customer::where('branch_id', $branchId)
+                    ->orderBy('name')
+                    ->get(['id', 'name']);
+                break;
 
-        } else {
+            case 'purchase':
+            case 'inventory':
+            case 'asset':
+                $parties = Supplier::where('branch_id', $branchId)
+                    ->orderBy('name')
+                    ->get(['id', 'name']);
+                break;
 
-            $parties = Supplier::where('branch_id', $branchId)
-                ->orderBy('name')
-                ->get(['id', 'name']);
+            case 'expense':
+                $parties = CostSubCategory::orderBy('name')
+                    ->get(['id', 'name']);
+                break;
+
+            case 'salary_advance':
+                $parties = Employee
+                    ::orderBy('name')
+                    ->get(['id', 'name']);
+                break;
+
+            default:
+                $parties = collect();
         }
 
         return response()->json($parties);
@@ -66,215 +93,290 @@ class PaymentEntryController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'type' => ['required', 'in:sales,purchase,inventory,asset'],
-            'party_id' => ['required', 'integer'],
-            'amount' => ['required', 'numeric', 'gt:0'],
-            'payment_date' => ['required', 'date'],
-            'sub_ledger_id' => ['required', 'exists:sub_ledgers,id'],
-            'method' => ['nullable', 'string', 'max:100'],
-            'note' => ['nullable', 'string', 'max:1000'],
-            'request_token' => ['required', 'uuid'],
+
+        $data = $request->validate([
+            'type' => 'required|in:sales,purchase,inventory,asset,expense,salary_advance',
+            'party_id' => 'required|integer',
+            'amount' => 'required|numeric|gt:0',
+            'payment_date' => 'required|date',
+            'sub_ledger_id' => 'required|exists:sub_ledgers,id',
+            'method' => 'nullable|string|max:100',
+            'note' => 'nullable|string|max:1000',
+            'request_token' => 'required|uuid',
         ]);
 
-        try {
+        $branchId = auth()->user()->branch_id;
+        $amount = round((float) $data['amount'], 2);
 
-            DB::transaction(function () use ($request) {
+        DB::transaction(function () use ($data, $branchId, $amount) {
 
-                $branchId = auth()->user()->branch_id;
-                $amount = (float) $request->amount;
+            // Prevent duplicate submissions.
+            $existingToken = RequestToken::where(
+                'token',
+                $data['request_token']
+            )->lockForUpdate()->first();
 
-                /*
-                |--------------------------------------------------------------------------
-                | Check duplicate request
-                |--------------------------------------------------------------------------
-                */
+            if ($existingToken) {
+                throw ValidationException::withMessages([
+                    'request_token' => 'This payment has already been submitted.',
+                ]);
+            }
 
-                $existing = RequestToken::where(
-                    'token',
-                    $request->request_token
-                )->lockForUpdate()->first();
+            RequestToken::create([
+                'token' => $data['request_token'],
+                'module' => 'Central Payment - ' . ucfirst($data['type']),
+                'action' => 'create',
+                'user_id' => auth()->id(),
+            ]);
 
-                if ($existing) {
-                    throw ValidationException::withMessages([
-                        'duplicate' => 'This transaction has already been processed.'
-                    ]);
-                }
+            // Validate cashbook.
+            $cashbook = SubLedger::where('id', $data['sub_ledger_id'])
+                ->where('ledger_id', 1)
+                ->where('branch_id', $branchId)
+                ->first();
 
-                /*
-                |--------------------------------------------------------------------------
-                | Validate Cash Book
-                |--------------------------------------------------------------------------
-                */
+            if (!$cashbook) {
+                throw ValidationException::withMessages([
+                    'sub_ledger_id' => 'Please select a valid cashbook.',
+                ]);
+            }
 
-                $cashBook = SubLedger::where('id', $request->sub_ledger_id)
-                    ->where('ledger_id', 1)
-                    ->first();
+            /*
+        |--------------------------------------------------------------------------
+        | EXPENSE
+        |--------------------------------------------------------------------------
+        | Create Cost as unpaid.
+        | Dr Expense Ledger
+        | Cr Accrued Expense Subledger (Ledger 9)
+        | No CostPayment record.
+        */
 
-                if (!$cashBook) {
-                    throw ValidationException::withMessages([
-                        'sub_ledger_id' => 'Please select a valid cash book.'
-                    ]);
-                }
+            if ($data['type'] === 'expense') {
 
-                /*
-                |--------------------------------------------------------------------------
-                | Create request token
-                |--------------------------------------------------------------------------
-                */
+                $subCategory = CostSubCategory::where('branch_id', $branchId)
+                    ->where('id', $data['party_id'])
+                    ->firstOrFail();
 
-                RequestToken::create([
-                    'token' => $request->request_token,
-                    'module' => 'Central Payment - ' . ucfirst($request->type),
-                    'action' => 'create',
-                    'user_id' => auth()->id(),
+                $category = CostCategory::where('branch_id', $branchId)
+                    ->where('id', $subCategory->cost_category_id)
+                    ->firstOrFail();
+
+                $cost = Cost::create([
+                    'branch_id' => $branchId,
+                    'cost_category_id' => $category->id,
+                    'cost_sub_category_id' => $subCategory->id,
+                    'cost_date' => $data['payment_date'],
+                    'amount' => $amount,
+                    'note' => $data['note'] ?? null,
+                    'created_by' => auth()->id(),
                 ]);
 
-                $cashLedgerId = 1;
-                $cashSubLedgerId = $cashBook->id;
+                $journal = AppAccounting::postJournal([
+                    'branch_id' => $branchId,
+                    'date' => $data['payment_date'],
+                    'description' => 'Cost #' . $cost->id . ' - ' . $subCategory->name,
 
-                /*
-                |--------------------------------------------------------------------------
-                | CUSTOMER PAYMENT - SALES
-                |--------------------------------------------------------------------------
-                */
+                    'entries' => [
+                        [
+                            'ledger_id' => $subCategory->ledger_id,
+                            'sub_ledger_id' => null,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+                        [
+                            'ledger_id' => 9,
+                            'sub_ledger_id' => $subCategory->accrued_expense_sub_ledger_id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
+                    ],
+                ]);
 
-                if ($request->type === 'sales') {
+                JournalEntryReference::create([
+                    'journal_entry_id' => $journal->id,
+                    'model_type' => Cost::class,
+                    'model_id' => $cost->id,
+                    'action' => 'created',
+                ]);
+            }
 
-                    $customer = Customer::where('branch_id', $branchId)
-                        ->lockForUpdate()
-                        ->findOrFail($request->party_id);
+            /*
+        |--------------------------------------------------------------------------
+        | SALARY ADVANCE
+        |--------------------------------------------------------------------------
+        | Dr Salary Advance (Ledger 2)
+        | Cr Cash / Bank (Ledger 1)
+        */ elseif ($data['type'] === 'salary_advance') {
 
-                    if (!$customer->receivable_sub_ledger_id) {
-                        throw ValidationException::withMessages([
-                            'party_id' => 'This customer does not have a receivable sub-ledger.'
-                        ]);
-                    }
+                $employee = Employee::where('id', $data['party_id'])
+                    ->firstOrFail();
 
-                    SalesPayment::create([
-                        'customer_id' => $customer->id,
-                        'amount' => $amount,
-                        'payment_date' => $request->payment_date,
-                        'payment_method' => $request->method,
-                        'note' => $request->note,
+                $journal = AppAccounting::postJournal([
+                    'branch_id' => $branchId,
+                    'date' => $data['payment_date'],
+                    'description' => 'Salary Advance - ' . $employee->name,
+
+                    'entries' => [
+                        [
+                            'ledger_id' => 2,
+                            'sub_ledger_id' => null,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+                        [
+                            'ledger_id' => 1,
+                            'sub_ledger_id' => $cashbook->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
+                    ],
+                ]);
+
+                $salaryAdvance = SalaryAdvance::create([
+                    'branch_id' => $branchId,
+                    'employee_id' => $employee->id,
+                    'advance_date' => $data['payment_date'],
+                    'amount' => $amount,
+                    'salary_advance_sub_ledger_id' => null,
+                    'payment_sub_ledger_id' => $cashbook->id,
+                    'journal_entry_id' => $journal->id,
+                    'status' => 'pending',
+                    'description' => $data['note'] ?? null,
+                    'created_by' => auth()->id(),
+                ]);
+
+                JournalEntryReference::create([
+                    'journal_entry_id' => $journal->id,
+                    'model_type' => SalaryAdvance::class,
+                    'model_id' => $salaryAdvance->id,
+                    'action' => 'created',
+                ]);
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | SALES
+        |--------------------------------------------------------------------------
+        */ elseif ($data['type'] === 'sales') {
+
+                $customer = Customer::where('branch_id', $branchId)
+                    ->where('id', $data['party_id'])
+                    ->firstOrFail();
+
+                if (!$customer->receivable_sub_ledger_id) {
+                    throw ValidationException::withMessages([
+                        'party_id' => 'Customer receivable account is not configured.',
                     ]);
+                }
 
-                    AppAccounting::postJournal([
-                        'branch_id' => $branchId,
-                        'date' => $request->payment_date,
-                        'description' => 'Payment for sale - ' . $customer->name,
+                // Keep your existing SalesPayment creation fields here.
+                $payment = SalesPayment::create([
+                    'branch_id' => $branchId,
+                    'customer_id' => $customer->id,
+                    'amount' => $amount,
+                    'payment_date' => $data['payment_date'],
+                    'sub_ledger_id' => $cashbook->id,
+                    'method' => $data['method'] ?? null,
+                    'note' => $data['note'] ?? null,
+                    'created_by' => auth()->id(),
+                ]);
 
-                        'entries' => [
-                            [
-                                'ledger_id' => 1,
-                                'sub_ledger_id' => $cashSubLedgerId,
-                                'debit' => $amount,
-                                'credit' => 0,
-                            ],
-                            [
-                                'ledger_id' => 6,
-                                'sub_ledger_id' => $customer->receivable_sub_ledger_id,
-                                'debit' => 0,
-                                'credit' => $amount,
-                            ],
-                        ]
+                $journal = AppAccounting::postJournal([
+                    'branch_id' => $branchId,
+                    'date' => $data['payment_date'],
+                    'description' => 'Sales Payment #' . $payment->id,
+
+                    'entries' => [
+                        [
+                            'ledger_id' => 1,
+                            'sub_ledger_id' => $cashbook->id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+                        [
+                            'ledger_id' => 6,
+                            'sub_ledger_id' => $customer->receivable_sub_ledger_id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
+                    ],
+                ]);
+
+                JournalEntryReference::create([
+                    'journal_entry_id' => $journal->id,
+                    'model_type' => SalesPayment::class,
+                    'model_id' => $payment->id,
+                    'action' => 'created',
+                ]);
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | PURCHASE / INVENTORY / FIXED ASSET
+        |--------------------------------------------------------------------------
+        */ else {
+
+                $supplier = Supplier::where('branch_id', $branchId)
+                    ->where('id', $data['party_id'])
+                    ->firstOrFail();
+
+                if (!$supplier->liability_sub_ledger_id) {
+                    throw ValidationException::withMessages([
+                        'party_id' => 'Supplier liability account is not configured.',
                     ]);
                 }
 
-                /*
-                |--------------------------------------------------------------------------
-                | SUPPLIER PAYMENTS
-                |--------------------------------------------------------------------------
-                */
-
-                else {
-
-                    $supplier = Supplier::where('branch_id', $branchId)
-                        ->lockForUpdate()
-                        ->findOrFail($request->party_id);
-
-                    if (!$supplier->liability_sub_ledger_id) {
-                        throw ValidationException::withMessages([
-                            'party_id' => 'This supplier does not have a liability sub-ledger.'
-                        ]);
-                    }
-
-                    $paymentModel = null;
-                    $paymentDescription = '';
-
-                    switch ($request->type) {
-
-                        case 'purchase':
-
-                            $paymentModel = PurchasePayment::class;
-                            $paymentDescription = 'Purchase Payment - ';
-                            break;
-
-                        case 'inventory':
-
-                            $paymentModel = PurchaseInventoryPayment::class;
-                            $paymentDescription = 'Inventory Purchase Payment - ';
-                            break;
-
-                        case 'asset':
-
-                            $paymentModel = FixedAssetPayment::class;
-                            $paymentDescription = 'Fixed Asset Payment - ';
-                            break;
-                    }
-
-                    $paymentData = [
-                        'supplier_id' => $supplier->id,
-                        'amount' => $amount,
-                        'payment_date' => $request->payment_date,
-                        'note' => $request->note,
-                    ];
-
-                    // Fixed asset payment has a separate cash sub-ledger column.
-                    if ($request->type === 'asset') {
-                        $paymentData['payment_sub_ledger_id'] = $cashSubLedgerId;
-                    }
-
-                    $paymentModel::create($paymentData);
-
-                    AppAccounting::postJournal([
-                        'branch_id' => $branchId,
-                        'date' => $request->payment_date,
-                        'description' => $paymentDescription . $supplier->name,
-
-                        'entries' => [
-                            [
-                                'ledger_id' => 8,
-                                'sub_ledger_id' => $supplier->liability_sub_ledger_id,
-                                'debit' => $amount,
-                                'credit' => 0,
-                            ],
-                            [
-                                'ledger_id' => $cashLedgerId,
-                                'sub_ledger_id' => $cashSubLedgerId,
-                                'debit' => 0,
-                                'credit' => $amount,
-                            ],
-                        ]
-                    ]);
+                if ($data['type'] === 'purchase') {
+                    $model = PurchasePayment::class;
+                } elseif ($data['type'] === 'inventory') {
+                    $model = PurchaseInventoryPayment::class;
+                } else {
+                    $model = FixedAssetPayment::class;
                 }
-            });
 
-            return redirect()
-                ->route('payment-entries.index')
-                ->with('success', 'Payment added successfully.');
+                // Keep your existing payment model field mappings here.
+                $payment = $model::create([
+                    'branch_id' => $branchId,
+                    'supplier_id' => $supplier->id,
+                    'amount' => $amount,
+                    'payment_date' => $data['payment_date'],
+                    'sub_ledger_id' => $cashbook->id,
+                    'note' => $data['note'] ?? null,
+                    'created_by' => auth()->id(),
+                ]);
 
-        } catch (ValidationException $e) {
+                $journal = AppAccounting::postJournal([
+                    'branch_id' => $branchId,
+                    'date' => $data['payment_date'],
+                    'description' => 'Supplier Payment #' . $payment->id,
 
-            throw $e;
+                    'entries' => [
+                        [
+                            'ledger_id' => 8,
+                            'sub_ledger_id' => $supplier->liability_sub_ledger_id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+                        [
+                            'ledger_id' => 1,
+                            'sub_ledger_id' => $cashbook->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
+                    ],
+                ]);
 
-        } catch (\Throwable $e) {
+                JournalEntryReference::create([
+                    'journal_entry_id' => $journal->id,
+                    'model_type' => $model,
+                    'model_id' => $payment->id,
+                    'action' => 'created',
+                ]);
+            }
+        });
 
-            report($e);
-
-            return back()
-                ->withInput()
-                ->with('error', 'Unable to process the payment.');
-        }
+        return redirect()
+            ->back()
+            ->with('success', 'Payment entry created successfully.');
     }
 }

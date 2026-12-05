@@ -122,6 +122,14 @@
                                 <option value="asset" {{ old('type') == 'asset' ? 'selected' : '' }}>
                                     Fixed Asset Payment
                                 </option>
+
+                                <option value="expense" {{ old('type') == 'expense' ? 'selected' : '' }}>
+                                    Expense Payment
+                                </option>
+
+                                <option value="salary_advance" {{ old('type') == 'salary_advance' ? 'selected' : '' }}>
+                                    Salary Advance
+                                </option>
                             </select>
                         </div>
                     </div>
