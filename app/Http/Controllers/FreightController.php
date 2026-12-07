@@ -1535,60 +1535,266 @@ class FreightController extends Controller
     public function updateCurrencyPayment(Request $request, $id, $currency, $paymentId)
     {
         $currencyOptions = ['USD', 'SAR', 'AED', 'EUR'];
-        $branchId = auth()->user()->branch_id;
+        $currency = strtoupper((string) $currency);
 
-        abort_unless(in_array($currency, $currencyOptions), 404);
+        abort_unless(in_array($currency, $currencyOptions, true), 404);
 
-        $request->validate([
-            'payment_date' => 'required|date',
-            'amount' => 'required|numeric|gt:0',
-            'reference' => 'nullable|string|max:255',
-            'note' => 'nullable|string',
+        $user = $request->user();
+        $branchId = $user?->branch_id;
+
+        abort_if(
+            is_null($branchId),
+            422,
+            'Authenticated user does not have a branch assigned.'
+        );
+
+        $validated = $request->validate([
+            'payment_date' => ['required', 'date'],
+            'amount'       => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'reference'    => ['nullable', 'string', 'max:255'],
+            'note'         => ['nullable', 'string', 'max:2000'],
         ]);
 
         $freightService = FreightService::where('id', $id)->firstOrFail();
 
-        $payment = FreightCurrencyPayment::where('id', $paymentId)
-            ->where('branch_id', $branchId)
-            ->where('currency', $currency)
-            ->firstOrFail();
+        try {
 
-        $payment->update([
-            'payment_date' => $request->payment_date,
-            'amount' => $request->amount,
-            'reference' => $request->reference,
-            'note' => $request->note,
-        ]);
+            DB::transaction(function () use (
+                $paymentId,
+                $freightService,
+                $branchId,
+                $currency,
+                $validated,
+                $user
+            ) {
+
+                /*
+            |--------------------------------------------------------------------------
+            | FIND AND LOCK EXISTING PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+                $payment = FreightCurrencyPayment::where('id', $paymentId)
+                    ->where('branch_id', $branchId)
+                    ->where('currency', $currency)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $newAmount = round((float) $validated['amount'], 2);
+
+                /*
+            |--------------------------------------------------------------------------
+            | UPDATE MAIN PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+                $payment->update([
+                    'payment_date' => $validated['payment_date'],
+                    'amount'       => $newAmount,
+                    'reference'    => isset($validated['reference'])
+                        ? trim($validated['reference'])
+                        : null,
+                    'note'         => isset($validated['note'])
+                        ? trim($validated['note'])
+                        : null,
+                ]);
+
+                /*
+            |--------------------------------------------------------------------------
+            | GET INVOICES IN FIFO ORDER
+            |--------------------------------------------------------------------------
+            */
+
+
+
+                $freights = Freight::where('branch_id', $branchId)
+                    ->where('freight_service_id', $freightService->id)
+                    ->where('status', '!=', 'cancelled')
+                    ->orderBy('date')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                /*
+            |--------------------------------------------------------------------------
+            | GET EXISTING ALLOCATIONS EXCLUDING CURRENT PAYMENT
+            |--------------------------------------------------------------------------
+            |
+            | Important:
+            | Do not include this payment's old allocations.
+            | Otherwise, editing the payment would calculate incorrect balances.
+            |
+            */
+
+
+
+                $allocatedAmounts = DB::table('freight_currency_payment_allocations')
+                    ->join(
+                        'freight_currency_payments',
+                        'freight_currency_payment_allocations.freight_currency_payment_id',
+                        '=',
+                        'freight_currency_payments.id'
+                    )
+                    ->where('freight_currency_payments.branch_id', $branchId)
+                    ->where('freight_currency_payments.currency', $currency)
+                    ->where('freight_currency_payments.id', '!=', $payment->id)
+                    ->select(
+                        'freight_currency_payment_allocations.freight_id',
+                        DB::raw('SUM(freight_currency_payment_allocations.amount) as allocated')
+                    )
+                    ->groupBy('freight_currency_payment_allocations.freight_id')
+                    ->pluck('allocated', 'freight_id');
+
+                /*
+            |--------------------------------------------------------------------------
+            | DELETE OLD ALLOCATIONS
+            |--------------------------------------------------------------------------
+            */
+
+                $payment->allocations()->delete();
+
+                /*
+            |--------------------------------------------------------------------------
+            | FIFO REALLOCATION
+            |--------------------------------------------------------------------------
+            */
+
+                $remainingAmount = $newAmount;
+
+                foreach ($freights as $freight) {
+
+                    if ($remainingAmount <= 0) {
+                        break;
+                    }
+
+                    // Invoice amount
+                    $invoiceAmount = round((float) $freight->amount_usd, 2);
+
+                    // Already allocated by other payments
+                    $alreadyAllocated = round(
+                        (float) ($allocatedAmounts[$freight->id] ?? 0),
+                        2
+                    );
+
+                    // Outstanding invoice balance
+                    $outstanding = round(
+                        $invoiceAmount - $alreadyAllocated,
+                        2
+                    );
+
+                    if ($outstanding <= 0) {
+                        continue;
+                    }
+
+                    // Allocate the smaller of outstanding or remaining payment
+                    $allocationAmount = round(
+                        min($outstanding, $remainingAmount),
+                        2
+                    );
+
+                    if ($allocationAmount <= 0) {
+                        continue;
+                    }
+
+                    $payment->allocations()->create([
+                        'freight_id' => $freight->id,
+                        'amount'     => $allocationAmount,
+                    ]);
+
+                    $remainingAmount = round(
+                        $remainingAmount - $allocationAmount,
+                        2
+                    );
+                }
+
+                /*
+            |--------------------------------------------------------------------------
+            | PREVENT UNALLOCATED PAYMENT AMOUNT
+            |--------------------------------------------------------------------------
+            */
+
+                if ($remainingAmount > 0) {
+
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'amount' => 'The payment amount exceeds the total outstanding invoice balance by '
+                            . number_format($remainingAmount, 2)
+                            . ' ' . $currency . '.',
+                    ]);
+                }
+            });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Could not update currency payment. Please try again.');
+        }
 
         return redirect()
             ->route('freight-expenses.currency-statement', [
                 $freightService->id,
                 $currency,
             ])
-            ->with('success', 'Currency payment updated successfully.');
+            ->with('success', 'Currency payment and invoice allocations updated successfully.');
     }
 
     public function deleteCurrencyPayment($id, $currency, $paymentId)
     {
         $currencyOptions = ['USD', 'SAR', 'AED', 'EUR'];
+        $currency = strtoupper((string) $currency);
 
-        abort_unless(in_array($currency, $currencyOptions), 404);
+        abort_unless(in_array($currency, $currencyOptions, true), 404);
+
+        $user = auth()->user();
+        $branchId = $user?->branch_id;
+
+        abort_if(
+            is_null($branchId),
+            422,
+            'Authenticated user does not have a branch assigned.'
+        );
 
         $freightService = FreightService::where('id', $id)
             ->firstOrFail();
 
-        $payment = FreightCurrencyPayment::where('id', $paymentId)
-            ->where('currency', $currency)
-            ->firstOrFail();
+        try {
 
-        $payment->delete();
+            DB::transaction(function () use (
+                $paymentId,
+                $freightService,
+                $branchId,
+                $currency
+            ) {
+
+                $payment = FreightCurrencyPayment::where('id', $paymentId)
+                    ->where('branch_id', $branchId)
+                    ->where('currency', $currency)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Delete invoice allocations first
+                $payment->allocations()->delete();
+
+                // Delete the main currency payment
+                $payment->delete();
+            });
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            return back()
+                ->with('error', 'Could not delete currency payment. Please try again.');
+        }
 
         return redirect()
             ->route('freight-expenses.currency-statement', [
                 $freightService->id,
                 $currency,
             ])
-            ->with('success', 'Currency payment deleted successfully.');
+            ->with('success', 'Currency payment and its invoice allocations deleted successfully.');
     }
 
     public function editData($id)
