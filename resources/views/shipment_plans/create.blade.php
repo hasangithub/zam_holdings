@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Create Shipment Plan')
@@ -31,13 +30,17 @@
                             <label>Select Items <span class="text-danger">*</span></label>
 
                             <select name="selected_items[]"
-                                    class="form-control tom-select"
-                                    multiple required>
+                                class="form-control tom-select"
+                                multiple required>
 
                                 @foreach($items as $item)
-                                    <option value="{{ $item->id }}">
-                                        {{ $item->name }}
-                                    </option>
+                                <option value="{{ $item->id }}"
+                                    {{ in_array($item->id, old('selected_items', [])) ? 'selected' : '' }}
+                                    data-search="{{ $item->name }} {{ $item->item_code }} {{ $item->category->name ?? '' }}">
+
+                                    {{ $item->name }}
+
+                                </option>
                                 @endforeach
 
                             </select>
@@ -51,13 +54,13 @@
                             <label>Select Customers</label>
 
                             <select name="selected_customers[]"
-                                    class="form-control tom-select"
-                                    multiple>
+                                class="form-control tom-select"
+                                multiple>
 
                                 @foreach($customers as $customer)
-                                    <option value="{{ $customer->id }}">
-                                        {{ $customer->name }}
-                                    </option>
+                                <option value="{{ $customer->id }}">
+                                    {{ $customer->name }}
+                                </option>
                                 @endforeach
 
                             </select>
@@ -87,18 +90,18 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
 
-    document.querySelectorAll('.tom-select').forEach(function (element) {
+        document.querySelectorAll('.tom-select').forEach(function(element) {
 
-        new TomSelect(element, {
-            plugins: ['remove_button'],
-            placeholder: 'Select...',
-            searchField: ['text']
+            new TomSelect(element, {
+                plugins: ['remove_button'],
+                placeholder: 'Select...',
+                searchField: ['text', 'search']
+            });
+
         });
 
     });
-
-});
 </script>
 @endpush

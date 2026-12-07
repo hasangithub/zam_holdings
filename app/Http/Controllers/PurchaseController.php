@@ -367,6 +367,7 @@ class PurchaseController extends Controller
     {
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
+            'purchase_date' => 'required|date',
             'items' => 'required|array|min:1',
             'items.*.id' => 'nullable|integer',
             'items.*.item_id' => 'required|exists:items,id',
@@ -596,6 +597,7 @@ class PurchaseController extends Controller
                     'supplier_id' => $request->supplier_id,
                     'total' => $total,
                     'balance_amount' => $total,
+                    'purchase_date' => $request->purchase_date,
                 ]);
 
                 /*
