@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class FreightCurrencyPayment extends Model
 {
     protected $fillable = [
-        'freight_id',
         'branch_id',
         'currency',
         'payment_date',
@@ -26,5 +25,12 @@ class FreightCurrencyPayment extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function allocations()
+    {
+        return $this->hasMany(
+            FreightCurrencyPaymentAllocation::class
+        );
     }
 }

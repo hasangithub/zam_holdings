@@ -1,9 +1,10 @@
-
 @extends('layouts.app')
 
 @section('title', 'Customer Currency Statement')
 
 @section('content')
+
+@include('partials.alerts')
 
 <div class="container-fluid">
 
@@ -24,7 +25,7 @@
 
         <div>
             <a href="{{ route('freight-services.statement', $freightService->id) }}"
-               class="btn btn-secondary btn-sm">
+                class="btn btn-secondary btn-sm">
                 <i class="fas fa-arrow-left"></i> LKR Statement
             </a>
         </div>
@@ -93,9 +94,9 @@
 
                 <div class="mb-2">
                     <button type="button"
-                            class="btn btn-success btn-sm"
-                            data-toggle="modal"
-                            data-target="#currencyPaymentModal">
+                        class="btn btn-success btn-sm"
+                        data-toggle="modal"
+                        data-target="#currencyPaymentModal">
                         <i class="fas fa-plus"></i>
                         Add Payment
                     </button>
@@ -105,9 +106,9 @@
                 <div class="mb-2">
 
                     <button type="button"
-                            class="btn btn-info btn-sm"
-                            data-toggle="modal"
-                            data-target="#paymentHistoryModal">
+                        class="btn btn-info btn-sm"
+                        data-toggle="modal"
+                        data-target="#paymentHistoryModal">
                         <i class="fas fa-history"></i>
                         Payment History
                     </button>
@@ -126,24 +127,24 @@
         <div class="card-body">
 
             <form method="GET"
-                  action="{{ route('freight-expenses.currency-statement', [$freightService->id, $currency]) }}">
+                action="{{ route('freight-expenses.currency-statement', [$freightService->id, $currency]) }}">
 
                 <div class="row align-items-end">
 
                     <div class="col-md-3">
                         <label>From Date</label>
                         <input type="date"
-                               name="from_date"
-                               class="form-control"
-                               value="{{ $fromDate }}">
+                            name="from_date"
+                            class="form-control"
+                            value="{{ $fromDate }}">
                     </div>
 
                     <div class="col-md-3">
                         <label>To Date</label>
                         <input type="date"
-                               name="to_date"
-                               class="form-control"
-                               value="{{ $toDate }}">
+                            name="to_date"
+                            class="form-control"
+                            value="{{ $toDate }}">
                     </div>
 
                     <div class="col-md-2">
@@ -154,14 +155,14 @@
 
                     <div class="col-md-2">
                         <a href="{{ route('freight-expenses.currency-statement', [$freightService->id, $currency]) }}?all=1"
-                           class="btn btn-secondary btn-block">
+                            class="btn btn-secondary btn-block">
                             All Transactions
                         </a>
                     </div>
 
                     <div class="col-md-2">
                         <a href="{{ route('freight-expenses.currency-statement', [$freightService->id, $currency]) }}"
-                           class="btn btn-default btn-block">
+                            class="btn btn-default btn-block">
                             Reset
                         </a>
                     </div>
@@ -187,6 +188,7 @@
 
             <div class="table-responsive">
 
+
                 <table class="table table-bordered table-hover table-sm mb-0 table-erp">
 
                     <thead class="thead-light">
@@ -204,66 +206,127 @@
                     <tbody>
 
                         @if(!$all && $openingBalance != 0)
-                            <tr class="bg-light font-weight-bold">
-                                <td colspan="6" class="text-right">
-                                    Opening Balance
-                                </td>
+                        <tr class="bg-light font-weight-bold">
+                            <td colspan="6" class="text-right">
+                                Opening Balance
+                            </td>
 
-                                <td class="text-right">
-                                    {{ number_format($openingBalance, 2) }}
-                                </td>
-                            </tr>
+                            <td class="text-right">
+                                {{ number_format($openingBalance, 2) }}
+                            </td>
+                        </tr>
                         @endif
 
                         @forelse($ledger as $row)
 
-                            <tr>
+                        @php
+                        $isAllocation = !empty($row['is_allocation']);
+                        @endphp
 
-                                <td>
-                                    {{ \Carbon\Carbon::parse($row['date'])->format('Y-m-d') }}
-                                </td>
+                        <tr class="{{ $isAllocation ? 'bg-light text-muted' : '' }}">
 
-                                <td>
+                            {{-- DATE --}}
+                            <td>
+                                @if(!$isAllocation)
+                                {{ \Carbon\Carbon::parse($row['date'])->format('Y-m-d') }}
+                                @else
+                                <small class="pl-3">
+                                    <i class="fas fa-level-up-alt"></i>
+                                </small>
+                                @endif
+                            </td>
+
+                            {{-- REFERENCE --}}
+                            <td>
+                                @if($isAllocation)
+                                <span class="pl-3">
                                     {{ $row['reference'] ?? '-' }}
-                                </td>
+                                </span>
+                                @else
+                                {{ $row['reference'] ?? '-' }}
+                                @endif
+                            </td>
 
-                                <td>
-                                    @if($row['type'] == 'Invoice')
-                                        <span class="badge badge-primary">Invoice</span>
-                                    @elseif($row['type'] == 'Payment')
-                                        <span class="badge badge-success">Payment</span>
-                                    @else
-                                        <span class="badge badge-warning">
-                                            Opening Balance
-                                        </span>
-                                    @endif
-                                </td>
+                            {{-- TYPE --}}
+                            <td>
 
-                                <td>
-                                    {{ $row['description'] ?? '-' }}
-                                </td>
+                                @if($row['type'] == 'Invoice')
 
-                                <td class="text-right">
-                                    {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '-' }}
-                                </td>
+                                <span class="badge badge-primary">
+                                    Invoice
+                                </span>
 
-                                <td class="text-right">
-                                    {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '-' }}
-                                </td>
+                                @elseif($row['type'] == 'Payment')
 
-                                <td class="text-right font-weight-bold">
-                                    {{ number_format($row['balance'], 2) }}
-                                </td>
+                                <span class="badge badge-success">
+                                    Payment
+                                </span>
 
-                            </tr>
+                                @elseif($row['type'] == 'Payment Detail')
+
+                                <small class="text-muted">
+                                    Invoice Payment
+                                </small>
+
+                                @else
+
+                                <span class="badge badge-warning">
+                                    Opening Balance
+                                </span>
+
+                                @endif
+
+                            </td>
+
+                            {{-- DESCRIPTION --}}
+                            <td>
+
+                                {{ $row['description'] ?? '-' }}
+
+                                @if($row['type'] == 'Payment')
+                                <small class="text-success font-weight-bold ml-1">
+                                    (Total Payment)
+                                </small>
+                                @endif
+
+                            </td>
+
+                            {{-- DEBIT --}}
+                            <td class="text-right">
+                                {{ $row['debit'] > 0
+                        ? number_format($row['debit'], 2)
+                        : '-' }}
+                            </td>
+
+                            {{-- CREDIT --}}
+                            <td class="text-right">
+
+                                {{ $row['credit'] > 0
+                        ? number_format($row['credit'], 2)
+                        : '-' }}
+
+                            </td>
+
+                            {{-- BALANCE --}}
+                            <td class="text-right font-weight-bold">
+
+                                @if(!$isAllocation)
+                                {{ number_format($row['balance'], 2) }}
+                                @else
+                                -
+                                @endif
+
+                            </td>
+
+                        </tr>
 
                         @empty
 
-                            <tr>
-                                <td colspan="7" class="text-center text-muted p-3">
-                                    No transactions found.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="7" class="text-center text-muted p-3">
+                                No transactions found.
+                            </td>
+                        </tr>
 
                         @endforelse
 
@@ -293,6 +356,7 @@
 
                 </table>
 
+
             </div>
 
         </div>
@@ -307,7 +371,7 @@
     <div class="modal-dialog">
 
         <form method="POST"
-              action="{{ route('freight-expenses.currency-payments.store', [$freightService->id, $currency]) }}">
+            action="{{ route('freight-expenses.currency-payments.store', [$freightService->id, $currency]) }}">
 
             @csrf
 
@@ -328,62 +392,50 @@
                     <div class="form-group">
                         <label>Customer</label>
                         <input type="text"
-                               class="form-control"
-                               value="{{ $freightService->name }}"
-                               readonly>
+                            class="form-control"
+                            value="{{ $freightService->name }}"
+                            readonly>
                     </div>
 
                     <div class="form-group">
                         <label>Currency</label>
                         <input type="text"
-                               class="form-control"
-                               value="{{ $currency }}"
-                               readonly>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Freight Payment</label>
-                        <select name="freight_id" class="form-control" required>
-                            <option value="">Select Freights</option>
-                            @foreach($freights as $freight)
-                            <option value="{{ $freight->id }}">
-                                {{ $freight->invoice_id }}
-                            </option>
-                            @endforeach
-                        </select>
+                            class="form-control"
+                            value="{{ $currency }}"
+                            readonly>
                     </div>
 
                     <div class="form-group">
                         <label>Payment Date</label>
                         <input type="date"
-                               name="payment_date"
-                               class="form-control"
-                               value="{{ now()->format('Y-m-d') }}"
-                               required>
+                            name="payment_date"
+                            class="form-control"
+                            value="{{ now()->format('Y-m-d') }}"
+                            required>
                     </div>
 
                     <div class="form-group">
                         <label>Payment Amount ({{ $currency }})</label>
                         <input type="number"
-                               name="amount"
-                               step="0.01"
-                               min="0.01"
-                               class="form-control"
-                               required>
+                            name="amount"
+                            step="0.01"
+                            min="0.01"
+                            class="form-control"
+                            required>
                     </div>
 
                     <div class="form-group">
                         <label>Reference</label>
                         <input type="text"
-                               name="reference"
-                               class="form-control">
+                            name="reference"
+                            class="form-control">
                     </div>
 
                     <div class="form-group">
                         <label>Note</label>
                         <textarea name="note"
-                                  class="form-control"
-                                  rows="2"></textarea>
+                            class="form-control"
+                            rows="2"></textarea>
                     </div>
 
                 </div>
@@ -391,8 +443,8 @@
                 <div class="modal-footer">
 
                     <button type="button"
-                            class="btn btn-secondary"
-                            data-dismiss="modal">
+                        class="btn btn-secondary"
+                        data-dismiss="modal">
                         Close
                     </button>
 
@@ -447,148 +499,148 @@
 
                             @forelse($currencyPayments as $payment)
 
-                                <tr>
+                            <tr>
 
-                                    <td>
-                                        {{ \Carbon\Carbon::parse($payment->payment_date)->format('Y-m-d') }}
-                                    </td>
+                                <td>
+                                    {{ \Carbon\Carbon::parse($payment->payment_date)->format('Y-m-d') }}
+                                </td>
 
-                                    <td>{{ $payment->reference ?? '-' }}</td>
+                                <td>{{ $payment->reference ?? '-' }}</td>
 
-                                    <td>{{ $payment->note ?? '-' }}</td>
+                                <td>{{ $payment->note ?? '-' }}</td>
 
-                                    <td class="text-right">
-                                        {{ number_format($payment->amount, 2) }}
-                                    </td>
+                                <td class="text-right">
+                                    {{ number_format($payment->amount, 2) }}
+                                </td>
 
-                                    <td>
+                                <td>
 
-                                        <button type="button"
-                                                class="btn btn-xs btn-primary"
-                                                data-toggle="modal"
-                                                data-target="#editPaymentModal{{ $payment->id }}">
-                                            <i class="fas fa-edit"></i>
+                                    <button type="button"
+                                        class="btn btn-xs btn-primary"
+                                        data-toggle="modal"
+                                        data-target="#editPaymentModal{{ $payment->id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+
+                                    <form method="POST"
+                                        action="{{ route('freight-expenses.currency-payments.delete', [$freightService->id, $currency, $payment->id]) }}"
+                                        class="d-inline"
+                                        onsubmit="return confirm('Delete this payment?')">
+
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit"
+                                            class="btn btn-xs btn-danger">
+                                            <i class="fas fa-trash"></i>
                                         </button>
 
-                                        <form method="POST"
-                                              action="{{ route('freight-expenses.currency-payments.delete', [$freightService->id, $currency, $payment->id]) }}"
-                                              class="d-inline"
-                                              onsubmit="return confirm('Delete this payment?')">
+                                    </form>
 
-                                            @csrf
-                                            @method('DELETE')
+                                </td>
 
-                                            <button type="submit"
-                                                    class="btn btn-xs btn-danger">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
+                            </tr>
 
-                                        </form>
+                            {{-- EDIT PAYMENT MODAL --}}
+                            <div class="modal fade"
+                                id="editPaymentModal{{ $payment->id }}"
+                                tabindex="-1">
 
-                                    </td>
+                                <div class="modal-dialog">
 
-                                </tr>
+                                    <form method="POST"
+                                        action="{{ route('freight-expenses.currency-payments.update', [$freightService->id, $currency, $payment->id]) }}">
 
-                                {{-- EDIT PAYMENT MODAL --}}
-                                <div class="modal fade"
-                                     id="editPaymentModal{{ $payment->id }}"
-                                     tabindex="-1">
+                                        @csrf
+                                        @method('PUT')
 
-                                    <div class="modal-dialog">
+                                        <div class="modal-content">
 
-                                        <form method="POST"
-                                              action="{{ route('freight-expenses.currency-payments.update', [$freightService->id, $currency, $payment->id]) }}">
+                                            <div class="modal-header bg-primary">
+                                                <h5 class="modal-title">
+                                                    Edit {{ $currency }} Payment
+                                                </h5>
 
-                                            @csrf
-                                            @method('PUT')
+                                                <button type="button"
+                                                    class="close"
+                                                    data-dismiss="modal">
+                                                    <span>&times;</span>
+                                                </button>
+                                            </div>
 
-                                            <div class="modal-content">
+                                            <div class="modal-body">
 
-                                                <div class="modal-header bg-primary">
-                                                    <h5 class="modal-title">
-                                                        Edit {{ $currency }} Payment
-                                                    </h5>
+                                                <div class="form-group">
+                                                    <label>Payment Date</label>
 
-                                                    <button type="button"
-                                                            class="close"
-                                                            data-dismiss="modal">
-                                                        <span>&times;</span>
-                                                    </button>
+                                                    <input type="date"
+                                                        name="payment_date"
+                                                        class="form-control"
+                                                        value="{{ $payment->payment_date }}"
+                                                        required>
                                                 </div>
 
-                                                <div class="modal-body">
+                                                <div class="form-group">
+                                                    <label>Amount ({{ $currency }})</label>
 
-                                                    <div class="form-group">
-                                                        <label>Payment Date</label>
-
-                                                        <input type="date"
-                                                               name="payment_date"
-                                                               class="form-control"
-                                                               value="{{ $payment->payment_date }}"
-                                                               required>
-                                                    </div>
-
-                                                    <div class="form-group">
-                                                        <label>Amount ({{ $currency }})</label>
-
-                                                        <input type="number"
-                                                               name="amount"
-                                                               step="0.01"
-                                                               min="0.01"
-                                                               class="form-control"
-                                                               value="{{ $payment->amount }}"
-                                                               required>
-                                                    </div>
-
-                                                    <div class="form-group">
-                                                        <label>Reference</label>
-
-                                                        <input type="text"
-                                                               name="reference"
-                                                               class="form-control"
-                                                               value="{{ $payment->reference }}">
-                                                    </div>
-
-                                                    <div class="form-group">
-                                                        <label>Note</label>
-
-                                                        <textarea name="note"
-                                                                  class="form-control"
-                                                                  rows="2">{{ $payment->note }}</textarea>
-                                                    </div>
-
+                                                    <input type="number"
+                                                        name="amount"
+                                                        step="0.01"
+                                                        min="0.01"
+                                                        class="form-control"
+                                                        value="{{ $payment->amount }}"
+                                                        required>
                                                 </div>
 
-                                                <div class="modal-footer">
+                                                <div class="form-group">
+                                                    <label>Reference</label>
 
-                                                    <button type="button"
-                                                            class="btn btn-secondary"
-                                                            data-dismiss="modal">
-                                                        Close
-                                                    </button>
+                                                    <input type="text"
+                                                        name="reference"
+                                                        class="form-control"
+                                                        value="{{ $payment->reference }}">
+                                                </div>
 
-                                                    <button type="submit"
-                                                            class="btn btn-primary">
-                                                        Update Payment
-                                                    </button>
+                                                <div class="form-group">
+                                                    <label>Note</label>
 
+                                                    <textarea name="note"
+                                                        class="form-control"
+                                                        rows="2">{{ $payment->note }}</textarea>
                                                 </div>
 
                                             </div>
 
-                                        </form>
+                                            <div class="modal-footer">
 
-                                    </div>
+                                                <button type="button"
+                                                    class="btn btn-secondary"
+                                                    data-dismiss="modal">
+                                                    Close
+                                                </button>
+
+                                                <button type="submit"
+                                                    class="btn btn-primary">
+                                                    Update Payment
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </form>
 
                                 </div>
 
+                            </div>
+
                             @empty
 
-                                <tr>
-                                    <td colspan="5" class="text-center">
-                                        No currency payments found.
-                                    </td>
-                                </tr>
+                            <tr>
+                                <td colspan="5" class="text-center">
+                                    No currency payments found.
+                                </td>
+                            </tr>
 
                             @endforelse
 
@@ -602,8 +654,8 @@
 
             <div class="modal-footer">
                 <button type="button"
-                        class="btn btn-secondary"
-                        data-dismiss="modal">
+                    class="btn btn-secondary"
+                    data-dismiss="modal">
                     Close
                 </button>
             </div>
