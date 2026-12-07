@@ -225,97 +225,59 @@
 
                         <tr class="{{ $isAllocation ? 'bg-light text-muted' : '' }}">
 
-                            {{-- DATE --}}
                             <td>
                                 @if(!$isAllocation)
                                 {{ \Carbon\Carbon::parse($row['date'])->format('Y-m-d') }}
-                                @else
-                                <small class="pl-3">
-                                    <i class="fas fa-level-up-alt"></i>
-                                </small>
                                 @endif
                             </td>
 
-                            {{-- REFERENCE --}}
                             <td>
                                 @if($isAllocation)
-                                <span class="pl-3">
-                                    {{ $row['reference'] ?? '-' }}
-                                </span>
+                                <span class="pl-3">{{ $row['reference'] }}</span>
                                 @else
                                 {{ $row['reference'] ?? '-' }}
                                 @endif
                             </td>
 
-                            {{-- TYPE --}}
                             <td>
-
                                 @if($row['type'] == 'Invoice')
-
-                                <span class="badge badge-primary">
-                                    Invoice
-                                </span>
+                                <span class="badge badge-primary">Invoice</span>
 
                                 @elseif($row['type'] == 'Payment')
-
-                                <span class="badge badge-success">
-                                    Payment
-                                </span>
+                                <span class="badge badge-success">Payment</span>
 
                                 @elseif($row['type'] == 'Payment Detail')
-
-                                <small class="text-muted">
-                                    Invoice Payment
-                                </small>
+                                <small class="text-muted">Invoice Payment</small>
 
                                 @else
-
-                                <span class="badge badge-warning">
-                                    Opening Balance
-                                </span>
-
+                                <span class="badge badge-warning">Opening Balance</span>
                                 @endif
-
                             </td>
 
-                            {{-- DESCRIPTION --}}
                             <td>
-
                                 {{ $row['description'] ?? '-' }}
 
                                 @if($row['type'] == 'Payment')
-                                <small class="text-success font-weight-bold ml-1">
+                                <small class="text-success font-weight-bold">
                                     (Total Payment)
                                 </small>
                                 @endif
-
                             </td>
 
-                            {{-- DEBIT --}}
                             <td class="text-right">
-                                {{ $row['debit'] > 0
-                        ? number_format($row['debit'], 2)
-                        : '-' }}
+                                {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '-' }}
                             </td>
 
-                            {{-- CREDIT --}}
                             <td class="text-right">
-
-                                {{ $row['credit'] > 0
-                        ? number_format($row['credit'], 2)
-                        : '-' }}
-
+                                {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '-' }}
                             </td>
 
-                            {{-- BALANCE --}}
                             <td class="text-right font-weight-bold">
-
                                 @if(!$isAllocation)
                                 {{ number_format($row['balance'], 2) }}
                                 @else
                                 -
                                 @endif
-
                             </td>
 
                         </tr>

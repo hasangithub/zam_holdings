@@ -1271,6 +1271,10 @@ class FreightController extends Controller
                 'description' => $payment->note ?? 'Currency Payment',
                 'debit' => 0,
                 'credit' => (float) $payment->amount,
+                // Sorting keys
+                '_sort_type' => 'Payment',
+                '_sort_reference' => $payment->reference ?: 'PAY-' . $payment->id,
+                '_sort_order' => 0,
             ]);
 
             // Invoice allocation details
@@ -1286,6 +1290,10 @@ class FreightController extends Controller
                     'debit' => 0,
                     'credit' => (float) $allocation->amount,
                     'is_allocation' => true,
+                    // Same sorting group as its parent payment
+                    '_sort_type' => 'Payment',
+                    '_sort_reference' => $payment->reference ?: 'PAY-' . $payment->id,
+                    '_sort_order' => 1,
                 ]);
             }
         }
@@ -1300,8 +1308,9 @@ class FreightController extends Controller
             ->sortBy(function ($row) {
                 return [
                     $row['date'],
-                    $row['type'] === 'Payment Detail' ? 1 : 0,
-                    $row['payment_id'] ?? 0,
+                    $row['_sort_type'] ?? $row['type'],
+                    $row['_sort_reference'] ?? ($row['reference'] ?? ''),
+                    $row['_sort_order'] ?? 0,
                 ];
             })
             ->values();
@@ -1453,11 +1462,15 @@ class FreightController extends Controller
                 foreach ($invoices as $invoice) {
 
                     // Existing allocations against this invoice.
-                    $alreadyPaid = FreightCurrencyPaymentAllocation::where('freight_id',$invoice->id)->sum('amount');
-                    $outstanding = round((float) $invoice->amount_usd - (float) $alreadyPaid,2);
+                    $alreadyPaid = FreightCurrencyPaymentAllocation::where('freight_id', $invoice->id)->sum('amount');
+                    $outstanding = round((float) $invoice->amount_usd - (float) $alreadyPaid, 2);
 
-                    if ($outstanding <= 0) { continue;}
-                    if ($remainingPayment <= 0) { break;}
+                    if ($outstanding <= 0) {
+                        continue;
+                    }
+                    if ($remainingPayment <= 0) {
+                        break;
+                    }
 
                     $allocatedAmount = min($outstanding, $remainingPayment);
 
@@ -1466,10 +1479,10 @@ class FreightController extends Controller
                         'amount'     => $allocatedAmount,
                     ];
 
-                    $remainingPayment = round($remainingPayment - $allocatedAmount,2);
+                    $remainingPayment = round($remainingPayment - $allocatedAmount, 2);
                 }
 
-               
+
 
                 if ($remainingPayment > 0) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
@@ -1477,7 +1490,7 @@ class FreightController extends Controller
                     ]);
                 }
 
-                
+
 
                 // Create one payment transaction.
                 $payment = FreightCurrencyPayment::create([
