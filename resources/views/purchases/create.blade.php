@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 <style>
@@ -67,14 +66,14 @@
 <div class="container-fluid">
 
     @if($errors->any())
-        <div class="alert alert-danger">
-            <strong>Please correct the following errors:</strong>
-            <ul class="mb-0 mt-2">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
+    <div class="alert alert-danger">
+        <strong>Please correct the following errors:</strong>
+        <ul class="mb-0 mt-2">
+            @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
     @endif
 
     <div class="card">
@@ -86,13 +85,13 @@
         </div>
 
         <form action="{{ route('purchases.store') }}"
-              method="POST"
-              id="purchaseForm">
+            method="POST"
+            id="purchaseForm">
             @csrf
 
             <input type="hidden"
-                   name="request_token"
-                   value="{{ old('request_token', (string) \Illuminate\Support\Str::uuid()) }}">
+                name="request_token"
+                value="{{ old('request_token', (string) \Illuminate\Support\Str::uuid()) }}">
 
             <div class="card-body">
 
@@ -119,26 +118,26 @@
                         <div>
                             <div class="custom-control custom-radio custom-control-inline">
                                 <input type="radio"
-                                       id="existingSupplier"
-                                       name="is_new_supplier"
-                                       value="0"
-                                       class="custom-control-input"
-                                       checked>
+                                    id="existingSupplier"
+                                    name="is_new_supplier"
+                                    value="0"
+                                    class="custom-control-input"
+                                    checked>
                                 <label class="custom-control-label"
-                                       for="existingSupplier">
+                                    for="existingSupplier">
                                     Existing Supplier
                                 </label>
                             </div>
 
                             <div class="custom-control custom-radio custom-control-inline">
                                 <input type="radio"
-                                       id="newSupplier"
-                                       name="is_new_supplier"
-                                       value="1"
-                                       class="custom-control-input"
-                                       {{ old('is_new_supplier') == '1' ? 'checked' : '' }}>
+                                    id="newSupplier"
+                                    name="is_new_supplier"
+                                    value="1"
+                                    class="custom-control-input"
+                                    {{ old('is_new_supplier') == '1' ? 'checked' : '' }}>
                                 <label class="custom-control-label"
-                                       for="newSupplier">
+                                    for="newSupplier">
                                     Create New Supplier
                                 </label>
                             </div>
@@ -152,16 +151,16 @@
                             </label>
 
                             <select name="supplier_id"
-                                    id="supplier_id"
-                                    class="form-control"
-                                    required>
+                                id="supplier_id"
+                                class="form-control"
+                                required>
                                 <option value="">Search supplier...</option>
 
                                 @foreach($suppliers as $supplier)
-                                    <option value="{{ $supplier->id }}"
-                                        {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
-                                        {{ $supplier->name }}
-                                    </option>
+                                <option value="{{ $supplier->id }}"
+                                    {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
+                                    {{ $supplier->name }}
+                                </option>
                                 @endforeach
                             </select>
                         </div>
@@ -174,21 +173,21 @@
                                     Supplier Name <span class="text-danger">*</span>
                                 </label>
                                 <input type="text"
-                                       name="new_supplier_name"
-                                       id="new_supplier_name"
-                                       class="form-control"
-                                       maxlength="255"
-                                       value="{{ old('new_supplier_name') }}">
+                                    name="new_supplier_name"
+                                    id="new_supplier_name"
+                                    class="form-control"
+                                    maxlength="255"
+                                    value="{{ old('new_supplier_name') }}">
                             </div>
 
                             <div class="form-group col-md-6">
                                 <label>Phone</label>
                                 <input type="text"
-                                       name="new_supplier_phone"
-                                       id="new_supplier_phone"
-                                       class="form-control"
-                                       maxlength="30"
-                                       value="{{ old('new_supplier_phone') }}">
+                                    name="new_supplier_phone"
+                                    id="new_supplier_phone"
+                                    class="form-control"
+                                    maxlength="30"
+                                    value="{{ old('new_supplier_phone') }}">
                             </div>
                         </div>
 
@@ -205,11 +204,11 @@
                         </label>
 
                         <input type="date"
-                               name="purchase_date"
-                               id="purchase_date"
-                               class="form-control"
-                               value="{{ old('purchase_date', date('Y-m-d')) }}"
-                               required>
+                            name="purchase_date"
+                            id="purchase_date"
+                            class="form-control"
+                            value="{{ old('purchase_date', date('Y-m-d')) }}"
+                            required>
                     </div>
 
                     <div class="form-group">
@@ -218,14 +217,14 @@
                         </label>
 
                         <select id="selected_item_ids"
-                                class="form-control"
-                                multiple
-                                required>
+                            class="form-control"
+                            multiple
+                            required>
                             @foreach($items as $item)
-                                <option value="{{ $item->id }}"
-                                    data-name="{{ $item->name }}">
-                                    {{ $item->name }}
-                                </option>
+                            <option value="{{ $item->id }}"
+                                data-name="{{ $item->name }}">
+                                {{ $item->name }}
+                            </option>
                             @endforeach
                         </select>
 
@@ -236,8 +235,8 @@
 
                     <div class="wizard-actions justify-content-end">
                         <button type="button"
-                                class="btn btn-primary"
-                                id="toStep2">
+                            class="btn btn-primary"
+                            id="toStep2">
                             Next: Enter Quantities & Prices
                             <i class="fas fa-arrow-right ml-1"></i>
                         </button>
@@ -250,8 +249,8 @@
                     <h5 class="mb-3">Purchase Item Details</h5>
 
                     <div class="table-responsive">
-                        <table class="table table-bordered table-sm"
-                               id="purchaseTable">
+                        <table class="table table-bordered table-sm table-erp"
+                            id="purchaseTable">
                             <thead class="bg-dark text-white">
                                 <tr>
                                     <th style="width:40%">Item</th>
@@ -272,10 +271,10 @@
                                 </label>
                                 <div class="col-sm-7">
                                     <input type="text"
-                                           id="total"
-                                           class="form-control font-weight-bold"
-                                           value="0.00"
-                                           readonly>
+                                        id="total"
+                                        class="form-control font-weight-bold"
+                                        value="0.00"
+                                        readonly>
                                 </div>
                             </div>
                         </div>
@@ -283,14 +282,14 @@
 
                     <div class="wizard-actions">
                         <button type="button"
-                                class="btn btn-secondary"
-                                data-prev="1">
+                            class="btn btn-secondary"
+                            data-prev="1">
                             <i class="fas fa-arrow-left mr-1"></i> Back
                         </button>
 
                         <button type="button"
-                                class="btn btn-primary"
-                                id="toStep3">
+                            class="btn btn-primary"
+                            id="toStep3">
                             Next: Payment
                             <i class="fas fa-arrow-right ml-1"></i>
                         </button>
@@ -315,11 +314,11 @@
                         <div>
                             <div class="custom-control custom-radio custom-control-inline">
                                 <input type="radio"
-                                       id="paidYes"
-                                       name="is_paid"
-                                       value="1"
-                                       class="custom-control-input"
-                                       {{ old('is_paid', '0') == '1' ? 'checked' : '' }}>
+                                    id="paidYes"
+                                    name="is_paid"
+                                    value="1"
+                                    class="custom-control-input"
+                                    {{ old('is_paid', '0') == '1' ? 'checked' : '' }}>
                                 <label class="custom-control-label" for="paidYes">
                                     Yes, paid
                                 </label>
@@ -327,11 +326,11 @@
 
                             <div class="custom-control custom-radio custom-control-inline">
                                 <input type="radio"
-                                       id="paidNo"
-                                       name="is_paid"
-                                       value="0"
-                                       class="custom-control-input"
-                                       {{ old('is_paid', '0') == '0' ? 'checked' : '' }}>
+                                    id="paidNo"
+                                    name="is_paid"
+                                    value="0"
+                                    class="custom-control-input"
+                                    {{ old('is_paid', '0') == '0' ? 'checked' : '' }}>
                                 <label class="custom-control-label" for="paidNo">
                                     No, pay later
                                 </label>
@@ -347,15 +346,15 @@
                             </label>
 
                             <select name="sub_ledger_id"
-                                    id="sub_ledger_id"
-                                    class="form-control">
+                                id="sub_ledger_id"
+                                class="form-control">
                                 <option value="">Select cash/bank account...</option>
 
                                 @foreach($cashSubLedgers as $subLedger)
-                                    <option value="{{ $subLedger->id }}"
-                                        {{ old('sub_ledger_id') == $subLedger->id ? 'selected' : '' }}>
-                                        {{ $subLedger->name }}
-                                    </option>
+                                <option value="{{ $subLedger->id }}"
+                                    {{ old('sub_ledger_id') == $subLedger->id ? 'selected' : '' }}>
+                                    {{ $subLedger->name }}
+                                </option>
                                 @endforeach
                             </select>
                         </div>
@@ -366,12 +365,12 @@
                             </label>
 
                             <input type="number"
-                                   name="payment_amount"
-                                   id="payment_amount"
-                                   class="form-control"
-                                   min="0.01"
-                                   step="0.01"
-                                   value="{{ old('payment_amount') }}">
+                                name="payment_amount"
+                                id="payment_amount"
+                                class="form-control"
+                                min="0.01"
+                                step="0.01"
+                                value="{{ old('payment_amount') }}">
                             <small class="form-text text-muted">
                                 You may enter a partial payment. The remaining amount
                                 will stay as the supplier balance.
@@ -381,20 +380,20 @@
 
                     <div class="wizard-actions">
                         <button type="button"
-                                class="btn btn-secondary"
-                                data-prev="2">
+                            class="btn btn-secondary"
+                            data-prev="2">
                             <i class="fas fa-arrow-left mr-1"></i> Back
                         </button>
 
                         <div>
                             <a href="{{ route('purchases.index') }}"
-                               class="btn btn-outline-secondary">
+                                class="btn btn-outline-secondary">
                                 Cancel
                             </a>
 
                             <button type="submit"
-                                    class="btn btn-success"
-                                    id="savePurchase">
+                                class="btn btn-success"
+                                id="savePurchase">
                                 <i class="fas fa-save mr-1"></i>
                                 Save Purchase
                             </button>
@@ -410,112 +409,132 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('purchaseForm');
-    const steps = document.querySelectorAll('.wizard-step');
-    const stepLabels = document.querySelectorAll('.wizard-progress .step');
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('purchaseForm');
+        const steps = document.querySelectorAll('.wizard-step');
+        const stepLabels = document.querySelectorAll('.wizard-progress .step');
 
-    const supplierRadios = document.querySelectorAll('[name="is_new_supplier"]');
-    const existingSupplierFields = document.getElementById('existingSupplierFields');
-    const newSupplierFields = document.getElementById('newSupplierFields');
-    const supplierSelect = document.getElementById('supplier_id');
-    const newSupplierName = document.getElementById('new_supplier_name');
+        const supplierRadios = document.querySelectorAll('[name="is_new_supplier"]');
+        const existingSupplierFields = document.getElementById('existingSupplierFields');
+        const newSupplierFields = document.getElementById('newSupplierFields');
+        const supplierSelect = document.getElementById('supplier_id');
+        const newSupplierName = document.getElementById('new_supplier_name');
 
-    const itemPickerElement = document.getElementById('selected_item_ids');
-    const itemPicker = new TomSelect(itemPickerElement, {
-        plugins: ['remove_button'],
-        create: false,
-        maxItems: null,
-        placeholder: 'Search and select items...',
-        dropdownParent: 'body'
-    });
-
-    const supplierPicker = new TomSelect(supplierSelect, {
-        create: false,
-        maxItems: 1,
-        allowEmptyOption: true,
-        placeholder: 'Search supplier...',
-        dropdownParent: 'body'
-    });
-
-    let currentStep = 1;
-
-    function showStep(stepNumber) {
-        currentStep = stepNumber;
-
-        steps.forEach(function (step) {
-            step.classList.toggle(
-                'active',
-                Number(step.dataset.step) === stepNumber
-            );
+        const itemPickerElement = document.getElementById('selected_item_ids');
+        const itemPicker = new TomSelect(itemPickerElement, {
+            plugins: ['remove_button'],
+            create: false,
+            maxItems: null,
+            placeholder: 'Search and select items...',
+            dropdownParent: 'body'
         });
 
-        stepLabels.forEach(function (label) {
-            const number = Number(label.dataset.stepLabel);
-            label.classList.toggle('active', number === stepNumber);
-            label.classList.toggle('completed', number < stepNumber);
+        const supplierPicker = new TomSelect(supplierSelect, {
+            create: false,
+            maxItems: 1,
+            allowEmptyOption: true,
+            placeholder: 'Search supplier...',
+            dropdownParent: 'body'
         });
 
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+        let currentStep = 1;
 
-    function updateSupplierFields() {
-        const isNew = document.getElementById('newSupplier').checked;
+        function showStep(stepNumber) {
+            currentStep = stepNumber;
 
-        existingSupplierFields.style.display = isNew ? 'none' : 'block';
-        newSupplierFields.style.display = isNew ? 'block' : 'none';
+            steps.forEach(function(step) {
+                step.classList.toggle(
+                    'active',
+                    Number(step.dataset.step) === stepNumber
+                );
+            });
 
-        supplierSelect.required = !isNew;
-        newSupplierName.required = isNew;
+            stepLabels.forEach(function(label) {
+                const number = Number(label.dataset.stepLabel);
+                label.classList.toggle('active', number === stepNumber);
+                label.classList.toggle('completed', number < stepNumber);
+            });
 
-        if (isNew) {
-            supplierPicker.clear();
-        } else {
-            newSupplierName.value = '';
-        }
-    }
-
-    supplierRadios.forEach(function (radio) {
-        radio.addEventListener('change', updateSupplierFields);
-    });
-
-    updateSupplierFields();
-
-    function escapeHtml(value) {
-        return String(value).replace(/[&<>"']/g, function (character) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character];
-        });
-    }
-
-    function buildItemRows() {
-        const selectedIds = itemPicker.getValue();
-        const tbody = document.querySelector('#purchaseTable tbody');
-
-        if (!selectedIds.length) {
-            alert('Please select at least one item.');
-            return false;
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
         }
 
-        tbody.innerHTML = '';
+        function updateSupplierFields() {
+            const isNew = document.getElementById('newSupplier').checked;
 
-        selectedIds.forEach(function (id, index) {
-            const option = itemPicker.options[id];
+            existingSupplierFields.style.display = isNew ? 'none' : 'block';
+            newSupplierFields.style.display = isNew ? 'block' : 'none';
 
-            if (!option) {
-                return;
+            supplierSelect.required = !isNew;
+            newSupplierName.required = isNew;
+
+            if (isNew) {
+                supplierPicker.clear();
+            } else {
+                newSupplierName.value = '';
+            }
+        }
+
+        supplierRadios.forEach(function(radio) {
+            radio.addEventListener('change', updateSupplierFields);
+        });
+
+        updateSupplierFields();
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, function(character) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                } [character];
+            });
+        }
+
+        function buildItemRows() {
+            const selectedIds = itemPicker.getValue();
+            const tbody = document.querySelector('#purchaseTable tbody');
+
+            if (!selectedIds.length) {
+                alert('Please select at least one item.');
+                return false;
             }
 
-            const itemName = option.text;
+            const existingValues = {};
+            tbody.querySelectorAll('tr').forEach(function(row) {
+                const itemIdInput = row.querySelector('input[name$="[item_id]"]');
+                if (!itemIdInput) {
+                    return;
+                }
 
-            const row = document.createElement('tr');
+                existingValues[String(itemIdInput.value)] = {
+                    qty: row.querySelector('.qty')?.value ?? '',
+                    price: row.querySelector('.price')?.value ?? ''
+                };
+            });
 
-            row.innerHTML = `
+            tbody.innerHTML = '';
+
+            selectedIds.forEach(function(id, index) {
+                const option = itemPicker.options[id];
+
+                if (!option) {
+                    return;
+                }
+
+                const itemName = option.text;
+                const saved = existingValues[String(id)] || {
+                    qty: '',
+                    price: ''
+                };
+
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
                 <td>
                     ${escapeHtml(itemName)}
                     <input type="hidden"
@@ -528,7 +547,7 @@ document.addEventListener('DOMContentLoaded', function () {
                            class="form-control form-control-sm qty"
                            min="0.001"
                            step="0.001"
-                           value=""
+                           value="${escapeHtml(saved.qty)}"
                            required>
                 </td>
                 <td>
@@ -537,7 +556,7 @@ document.addEventListener('DOMContentLoaded', function () {
                            class="form-control form-control-sm price"
                            min="0"
                            step="0.01"
-                           value=""
+                           value="${escapeHtml(saved.price)}"
                            required>
                 </td>
                 <td>
@@ -548,188 +567,188 @@ document.addEventListener('DOMContentLoaded', function () {
                 </td>
             `;
 
-            tbody.appendChild(row);
-        });
+                tbody.appendChild(row);
+            });
 
-        calculateTotal();
-        return true;
-    }
+            calculateTotal();
+            return true;
+        }
 
-    function calculateRow(row) {
-        const qty = parseFloat(row.querySelector('.qty').value) || 0;
-        const price = parseFloat(row.querySelector('.price').value) || 0;
-
-        row.querySelector('.subtotal').value = (qty * price).toFixed(2);
-    }
-
-    function calculateTotal() {
-        let total = 0;
-
-        document.querySelectorAll('#purchaseTable tbody tr').forEach(function (row) {
-            calculateRow(row);
-
+        function calculateRow(row) {
             const qty = parseFloat(row.querySelector('.qty').value) || 0;
             const price = parseFloat(row.querySelector('.price').value) || 0;
 
-            total += qty * price;
+            row.querySelector('.subtotal').value = (qty * price).toFixed(2);
+        }
+
+        function calculateTotal() {
+            let total = 0;
+
+            document.querySelectorAll('#purchaseTable tbody tr').forEach(function(row) {
+                calculateRow(row);
+
+                const qty = parseFloat(row.querySelector('.qty').value) || 0;
+                const price = parseFloat(row.querySelector('.price').value) || 0;
+
+                total += qty * price;
+            });
+
+            document.getElementById('total').value = total.toFixed(2);
+            document.getElementById('paymentTotal').textContent = total.toFixed(2);
+
+            const paymentAmount = document.getElementById('payment_amount');
+
+            paymentAmount.max = total.toFixed(2);
+
+            if (
+                document.getElementById('paidYes').checked &&
+                (!paymentAmount.value || Number(paymentAmount.value) > total)
+            ) {
+                paymentAmount.value = total > 0 ? total.toFixed(2) : '';
+            }
+        }
+
+        document.getElementById('toStep2').addEventListener('click', function() {
+            const purchaseDate = document.getElementById('purchase_date');
+
+            if (!purchaseDate.reportValidity()) {
+                return;
+            }
+
+            const isNew = document.getElementById('newSupplier').checked;
+
+            if (isNew && !newSupplierName.reportValidity()) {
+                return;
+            }
+
+            if (!isNew && !supplierSelect.reportValidity()) {
+                return;
+            }
+
+            if (!buildItemRows()) {
+                return;
+            }
+
+            showStep(2);
         });
 
-        document.getElementById('total').value = total.toFixed(2);
-        document.getElementById('paymentTotal').textContent = total.toFixed(2);
+        document.getElementById('toStep3').addEventListener('click', function() {
+            const rows = document.querySelectorAll('#purchaseTable tbody tr');
 
-        const paymentAmount = document.getElementById('payment_amount');
+            if (!rows.length) {
+                alert('Please select at least one item.');
+                showStep(1);
+                return;
+            }
 
-        paymentAmount.max = total.toFixed(2);
+            let valid = true;
 
-        if (
-            document.getElementById('paidYes').checked &&
-            (!paymentAmount.value || Number(paymentAmount.value) > total)
-        ) {
-            paymentAmount.value = total > 0 ? total.toFixed(2) : '';
-        }
-    }
+            rows.forEach(function(row) {
+                const qty = row.querySelector('.qty');
+                const price = row.querySelector('.price');
 
-    document.getElementById('toStep2').addEventListener('click', function () {
-        const purchaseDate = document.getElementById('purchase_date');
+                if (!qty.reportValidity()) {
+                    valid = false;
+                } else if (!price.reportValidity()) {
+                    valid = false;
+                }
+            });
 
-        if (!purchaseDate.reportValidity()) {
-            return;
-        }
+            if (!valid) {
+                return;
+            }
 
-        const isNew = document.getElementById('newSupplier').checked;
+            calculateTotal();
 
-        if (isNew && !newSupplierName.reportValidity()) {
-            return;
-        }
+            const total = Number(document.getElementById('total').value);
 
-        if (!isNew && !supplierSelect.reportValidity()) {
-            return;
-        }
+            if (total <= 0) {
+                alert('Purchase total must be greater than zero.');
+                return;
+            }
 
-        if (!buildItemRows()) {
-            return;
-        }
+            const paymentAmount = document.getElementById('payment_amount');
 
-        showStep(2);
-    });
+            if (document.getElementById('paidYes').checked) {
+                paymentAmount.value = total.toFixed(2);
+            } else {
+                paymentAmount.value = '';
+            }
 
-    document.getElementById('toStep3').addEventListener('click', function () {
-        const rows = document.querySelectorAll('#purchaseTable tbody tr');
+            updatePaymentFields();
+            showStep(3);
+        });
 
-        if (!rows.length) {
-            alert('Please select at least one item.');
-            showStep(1);
-            return;
-        }
+        document.querySelectorAll('[data-prev]').forEach(function(button) {
+            button.addEventListener('click', function() {
+                showStep(Number(button.dataset.prev));
+            });
+        });
 
-        let valid = true;
-
-        rows.forEach(function (row) {
-            const qty = row.querySelector('.qty');
-            const price = row.querySelector('.price');
-
-            if (!qty.reportValidity()) {
-                valid = false;
-            } else if (!price.reportValidity()) {
-                valid = false;
+        document.addEventListener('input', function(event) {
+            if (
+                event.target.classList.contains('qty') ||
+                event.target.classList.contains('price')
+            ) {
+                calculateTotal();
             }
         });
 
-        if (!valid) {
-            return;
+        function updatePaymentFields() {
+            const isPaid = document.getElementById('paidYes').checked;
+            const paymentFields = document.getElementById('paymentFields');
+            const account = document.getElementById('sub_ledger_id');
+            const amount = document.getElementById('payment_amount');
+
+            paymentFields.classList.toggle('active', isPaid);
+
+            account.required = isPaid;
+            amount.required = isPaid;
+
+            account.disabled = !isPaid;
+            amount.disabled = !isPaid;
+
+            if (!isPaid) {
+                amount.value = '';
+            }
         }
 
-        calculateTotal();
+        document.getElementById('paidYes').addEventListener('change', function() {
+            updatePaymentFields();
 
-        const total = Number(document.getElementById('total').value);
-
-        if (total <= 0) {
-            alert('Purchase total must be greater than zero.');
-            return;
-        }
-
-        const paymentAmount = document.getElementById('payment_amount');
-
-        if (document.getElementById('paidYes').checked) {
-            paymentAmount.value = total.toFixed(2);
-        } else {
-            paymentAmount.value = '';
-        }
-
-        updatePaymentFields();
-        showStep(3);
-    });
-
-    document.querySelectorAll('[data-prev]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            showStep(Number(button.dataset.prev));
+            if (this.checked) {
+                const total = Number(document.getElementById('total').value);
+                document.getElementById('payment_amount').value = total.toFixed(2);
+            }
         });
-    });
 
-    document.addEventListener('input', function (event) {
-        if (
-            event.target.classList.contains('qty') ||
-            event.target.classList.contains('price')
-        ) {
+        document.getElementById('paidNo').addEventListener('change', updatePaymentFields);
+
+        form.addEventListener('submit', function(event) {
             calculateTotal();
-        }
-    });
 
-    function updatePaymentFields() {
-        const isPaid = document.getElementById('paidYes').checked;
-        const paymentFields = document.getElementById('paymentFields');
-        const account = document.getElementById('sub_ledger_id');
-        const amount = document.getElementById('payment_amount');
+            if (currentStep !== 3) {
+                event.preventDefault();
+                alert('Please complete all wizard steps before saving.');
+                return;
+            }
 
-        paymentFields.classList.toggle('active', isPaid);
-
-        account.required = isPaid;
-        amount.required = isPaid;
-
-        account.disabled = !isPaid;
-        amount.disabled = !isPaid;
-
-        if (!isPaid) {
-            amount.value = '';
-        }
-    }
-
-    document.getElementById('paidYes').addEventListener('change', function () {
-        updatePaymentFields();
-
-        if (this.checked) {
             const total = Number(document.getElementById('total').value);
-            document.getElementById('payment_amount').value = total.toFixed(2);
-        }
+            const isPaid = document.getElementById('paidYes').checked;
+            const amount = Number(document.getElementById('payment_amount').value);
+
+            if (isPaid && (!amount || amount <= 0 || amount > total)) {
+                event.preventDefault();
+                alert('Payment amount must be greater than zero and cannot exceed the purchase total.');
+                return;
+            }
+
+            document.getElementById('savePurchase').disabled = true;
+            document.getElementById('savePurchase').innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-1"></i> Saving...';
+        });
+
+        updatePaymentFields();
     });
-
-    document.getElementById('paidNo').addEventListener('change', updatePaymentFields);
-
-    form.addEventListener('submit', function (event) {
-        calculateTotal();
-
-        if (currentStep !== 3) {
-            event.preventDefault();
-            alert('Please complete all wizard steps before saving.');
-            return;
-        }
-
-        const total = Number(document.getElementById('total').value);
-        const isPaid = document.getElementById('paidYes').checked;
-        const amount = Number(document.getElementById('payment_amount').value);
-
-        if (isPaid && (!amount || amount <= 0 || amount > total)) {
-            event.preventDefault();
-            alert('Payment amount must be greater than zero and cannot exceed the purchase total.');
-            return;
-        }
-
-        document.getElementById('savePurchase').disabled = true;
-        document.getElementById('savePurchase').innerHTML =
-            '<i class="fas fa-spinner fa-spin mr-1"></i> Saving...';
-    });
-
-    updatePaymentFields();
-});
 </script>
 @endpush
