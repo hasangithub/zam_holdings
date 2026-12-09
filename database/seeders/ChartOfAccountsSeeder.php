@@ -200,5 +200,10 @@ class ChartOfAccountsSeeder extends Seeder
             'account_group_id' => $currentLiab->id,
             'name' => 'Accrued Freight Expenses'
         ]);
+
+        $staffLoan = Ledger::firstOrCreate([
+            'account_group_id' => $fixedAssets->id,
+            'name' => 'Staff Loan'
+        ]);
     }
 }

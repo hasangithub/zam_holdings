@@ -94,8 +94,7 @@ class SalaryAdvanceController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view(
-            'salary-advances.create',
+        return view('salary-advances.create',
             compact(
                 'employees',
                 'salaryAdvanceLedger',

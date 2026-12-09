@@ -40,6 +40,8 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\InvoiceCompanyProfileController;
 use App\Http\Controllers\PaymentEntryController;
 use App\Http\Controllers\CostController;
+use App\Http\Controllers\StaffLoanController;
+use App\Http\Controllers\StaffLoanRepaymentController;
 use Illuminate\Support\Facades\Artisan;
 // Route::get('/', function () {
 //     return view('welcome');
@@ -149,6 +151,35 @@ Route::middleware(['auth'])->group(function () {
         '/customers/{id}/amendments',
         [SaleController::class, 'storeAmendment']
     )->name('customers.amendments.store');
+
+
+
+    Route::resource('staff-loans', StaffLoanController::class)
+        ->names('staff-loans');
+
+    Route::get('staff-loan-repayments',
+        [StaffLoanRepaymentController::class, 'index']
+    )->name('staff-loan-repayments.index');
+
+    Route::get('staff-loans/{staffLoan}/repayments/create',
+        [StaffLoanRepaymentController::class, 'create']
+    )->name('staff-loan-repayments.create');
+
+    Route::post('staff-loans/{staffLoan}/repayments',
+        [StaffLoanRepaymentController::class, 'store']
+    )->name('staff-loan-repayments.store');
+
+    Route::get('staff-loan-repayments/{repayment}/edit',
+        [StaffLoanRepaymentController::class, 'edit']
+    )->name('staff-loan-repayments.edit');
+
+    Route::put('staff-loan-repayments/{repayment}',
+        [StaffLoanRepaymentController::class, 'update']
+    )->name('staff-loan-repayments.update');
+
+    Route::delete('staff-loan-repayments/{repayment}',
+        [StaffLoanRepaymentController::class, 'destroy']
+    )->name('staff-loan-repayments.destroy');
 
     // Customer Currency Statement
     Route::get(
