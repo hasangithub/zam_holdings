@@ -946,6 +946,15 @@
                     </a>
                 </li>
 
+
+                 <li class="nav-item">
+                    <a href="{{ route('staff-loans.index') }}"
+                        class="nav-link {{ request()->routeIs('staff-loans.*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-money-bill-wave"></i>
+                        <p>Staff Loans</p>
+                    </a>
+                </li>
+
             </ul>
 
         </nav>
