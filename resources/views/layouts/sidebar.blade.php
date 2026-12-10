@@ -955,6 +955,14 @@
                     </a>
                 </li>
 
+                <li class="nav-item">
+                    <a href="{{ route('dummy-invoices.index') }}"
+                        class="nav-link {{ request()->routeIs('dummy-invoices.*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-money-bill-wave"></i>
+                        <p>Dummy Invoices</p>
+                    </a>
+                </li>
+
             </ul>
 
         </nav>

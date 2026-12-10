@@ -104,7 +104,7 @@ class StaffLoanController extends Controller
             'description' => 'nullable|string|max:2000',
         ]);
 
-         $cashBankLedger = Ledger::where('id', '1')->firstOrFail();
+        $cashBankLedger = Ledger::where('id', '1')->firstOrFail();
 
         $paymentAccount = SubLedger::where('id', $request->payment_sub_ledger_id)
             ->where('ledger_id', $cashBankLedger->id)

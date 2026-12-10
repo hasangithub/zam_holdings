@@ -42,6 +42,7 @@ use App\Http\Controllers\PaymentEntryController;
 use App\Http\Controllers\CostController;
 use App\Http\Controllers\StaffLoanController;
 use App\Http\Controllers\StaffLoanRepaymentController;
+use App\Http\Controllers\DummyInvoiceController;
 use Illuminate\Support\Facades\Artisan;
 // Route::get('/', function () {
 //     return view('welcome');
@@ -151,6 +152,15 @@ Route::middleware(['auth'])->group(function () {
         '/customers/{id}/amendments',
         [SaleController::class, 'storeAmendment']
     )->name('customers.amendments.store');
+
+
+
+Route::get('dummy-invoices/get-sale/{id}', [
+    DummyInvoiceController::class,
+    'getSale'
+])->name('dummy-invoices.get-sale');
+
+Route::resource('dummy-invoices', DummyInvoiceController::class);
 
 
 
