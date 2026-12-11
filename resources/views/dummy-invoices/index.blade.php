@@ -41,7 +41,7 @@
                         @foreach($dummyInvoices as $dummy)
                             <tr>
                                 <td>{{ $dummy->dummy_invoice_no }}</td>
-                                <td>{{ $dummy->invoice->invoice_no ?? '-' }}</td>
+                                <td>{{ $dummy->invoice->invoice_id ?? '-' }}</td>
                                 <td>{{ $dummy->invoice_date }}</td>
                                 <td>{{ $dummy->customer_name }}</td>
                                 <td class="text-right">

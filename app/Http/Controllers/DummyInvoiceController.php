@@ -35,23 +35,23 @@ class DummyInvoiceController extends Controller
     // Load original invoice details using AJAX
     public function getSale($id)
     {
-        $sale = Sale::with(['items.item', 'customer'])
-            ->where('branch_id', auth()->user()->branch_id)
-            ->findOrFail($id);
+        $sale = Sale::with(['items.item', 'customer'])->where('branch_id', auth()->user()->branch_id)->findOrFail($id);
+        $isExport = strtolower($sale->customer->customer_type) === 'export';
 
         return response()->json([
             'invoice_id' => $sale->id,
             'invoice_no' => $sale->invoice_id,
             'customer_id' => $sale->customer_id,
             'customer_name' => $sale->customer->name ?? '',
-            'items' => $sale->items->map(function ($item) {
+            'items' => $sale->items->map(function ($item) use ($isExport) {
+                 $price = $isExport ? $item->sale_price_foreign : $item->sale_price;
                 return [
                     'source_sale_item_id' => $item->id,
                     'item_id' => $item->item_id,
                     'item_name' => $item->item->name ?? '',
                     'description' => $item->description ?? '',
                     'qty' => $item->qty,
-                    'unit_price' => $item->sale_price,
+                    'unit_price' => $price,
                 ];
             }),
         ]);

@@ -1,11 +1,6 @@
 @extends('layouts.app')
 
-
-
-
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet">
-
-
 
 <style>
     .ts-dropdown {
@@ -37,7 +32,7 @@
 
 @section('content')
 
-
+@include('partials.alerts')
 
 <div class="container-fluid">
 
