@@ -147,6 +147,34 @@
 
                 </div>
 
+                {{-- Expense Payment Status --}}
+                <div class="row" id="expense_status_container" style="display:none;">
+
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>
+                                Expense Payment Status
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="expense_status"
+                                    id="expense_status"
+                                    class="form-control">
+                                <option value="">Select Status</option>
+                                <option value="full_paid"
+                                    {{ old('expense_status') == 'full_paid' ? 'selected' : '' }}>
+                                    Full Paid
+                                </option>
+                                <option value="accrued"
+                                    {{ old('expense_status') == 'accrued' ? 'selected' : '' }}>
+                                    Accrued
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+
                 {{-- Customer Payment Method --}}
                 <div class="row" id="method_container" style="display:none;">
 
@@ -267,45 +295,63 @@ $(document).ready(function () {
     }
 
 
-    $('#payment_type').on('change', function () {
+ $('#payment_type').on('change', function () {
 
-        let type = $(this).val();
+    let type = $(this).val();
 
-        $('#party_id').val('');
+    $('#party_id').val('');
 
-        if (type === 'sales') {
+    // Reset expense status
+    $('#expense_status').val('');
+    $('#expense_status_container').hide();
+    $('#expense_status').prop('required', false);
 
-            $('#party_label').html('Customer <span class="text-danger">*</span>');
+    if (type === 'sales') {
 
-            $('#method_container').show();
+        $('#party_label').html('Customer <span class="text-danger">*</span>');
+        $('#method_container').show();
 
-        } else {
+    } else {
 
-            $('#party_label').html('Supplier <span class="text-danger">*</span>');
+        $('#party_label').html('Supplier <span class="text-danger">*</span>');
+        $('#method_container').hide();
+    }
 
-            $('#method_container').hide();
-        }
+    // Show expense status only for Expense Payment
+    if (type === 'expense') {
 
-        loadParties(type);
+        $('#expense_status_container').show();
+        $('#expense_status').prop('required', true);
+    }
 
-    });
+    loadParties(type);
+
+});
 
 
     // Load old values after validation failure
     if ($('#payment_type').val()) {
 
-        let type = $('#payment_type').val();
+    let type = $('#payment_type').val();
 
-        if (type === 'sales') {
-            $('#party_label').html('Customer <span class="text-danger">*</span>');
-            $('#method_container').show();
-        } else {
-            $('#party_label').html('Supplier <span class="text-danger">*</span>');
-            $('#method_container').hide();
-        }
+    if (type === 'sales') {
 
-        loadParties(type, previousParty);
+        $('#party_label').html('Customer <span class="text-danger">*</span>');
+        $('#method_container').show();
+
+    } else {
+
+        $('#party_label').html('Supplier <span class="text-danger">*</span>');
+        $('#method_container').hide();
     }
+
+    if (type === 'expense') {
+        $('#expense_status_container').show();
+        $('#expense_status').prop('required', true);
+    }
+
+    loadParties(type, previousParty);
+}
 
 
     // Generate request token

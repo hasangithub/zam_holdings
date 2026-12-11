@@ -103,6 +103,11 @@ class PaymentEntryController extends Controller
             'method' => 'nullable|string|max:100',
             'note' => 'nullable|string|max:1000',
             'request_token' => 'required|uuid',
+            'expense_status' => [
+            'nullable',
+            'required_if:type,expense',
+            'in:full_paid,accrued',
+             ],
         ]);
 
         $branchId = auth()->user()->branch_id;
@@ -153,6 +158,8 @@ class PaymentEntryController extends Controller
 
             if ($data['type'] === 'expense') {
 
+                $expenseStatus = $request->expense_status;
+
                 $subCategory = CostSubCategory::where('branch_id', $branchId)
                     ->where('id', $data['party_id'])
                     ->firstOrFail();
@@ -171,14 +178,16 @@ class PaymentEntryController extends Controller
                     'created_by' => auth()->id(),
                 ]);
 
-                $journal = AppAccounting::postJournal([
+                if ($expenseStatus == 'full_paid') {
+
+                      $journal = AppAccounting::postJournal([
                     'branch_id' => $branchId,
                     'date' => $data['payment_date'],
                     'description' => 'Cost #' . $cost->id . ' - ' . $subCategory->name,
 
                     'entries' => [
                         [
-                            'ledger_id' => $subCategory->ledger_id,
+                            'ledger_id' => $subcategory->ledger_id,
                             'sub_ledger_id' => null,
                             'debit' => $amount,
                             'credit' => 0,
@@ -189,8 +198,47 @@ class PaymentEntryController extends Controller
                             'debit' => 0,
                             'credit' => $amount,
                         ],
+
+                        [
+                            'ledger_id' => 9,
+                            'sub_ledger_id' => $subCategory->accrued_expense_sub_ledger_id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+
+                        [
+                            'ledger_id' => 1,
+                            'sub_ledger_id' => $cashbook->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
                     ],
                 ]);
+
+                } else {
+
+                $journal = AppAccounting::postJournal([
+                    'branch_id' => $branchId,
+                    'date' => $data['payment_date'],
+                    'description' => 'Cost #' . $cost->id . ' - ' . $subCategory->name,
+
+                    'entries' => [
+                        [
+                            'ledger_id' => 1,
+                            'sub_ledger_id' => $cashbook->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                        ],
+                        [
+                            'ledger_id' => 9,
+                            'sub_ledger_id' => $subCategory->accrued_expense_sub_ledger_id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                        ],
+                    ],
+                ]);
+                    
+                }
 
                 JournalEntryReference::create([
                     'journal_entry_id' => $journal->id,
