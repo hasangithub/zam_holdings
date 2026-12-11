@@ -61,7 +61,7 @@
                                 @foreach($sales as $sale)
                                     <option value="{{ $sale->id }}"
                                         data-airway="{{ $sale->airway_no }}"
-                                        data-consignor="{{ $sale->consignor->name }}"
+                                        data-consignor="{{ $sale->consignor->name ?? '-' }}"
                                         data-weight="{{ $sale->items->sum('qty') }}"
                                         {{ old('sale_id') == $sale->id ? 'selected' : '' }}>
 
