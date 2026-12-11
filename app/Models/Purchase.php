@@ -11,6 +11,7 @@ class Purchase extends Model
 
     protected $fillable = [
         'branch_id',
+        'invoice_id',
         'supplier_id',
         'purchase_date',
         'total',

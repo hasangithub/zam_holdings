@@ -37,6 +37,10 @@ $(function () {
                     <input type="hidden"
                            name="items[${index}][source_sale_item_id]"
                            value="${item.source_sale_item_id ?? ''}">
+
+                    <input type="hidden"
+                           name="items[${index}][source_purchase_item_id]"
+                           value="${item.source_purchase_item_id ?? ''}">
                 </td>
 
                 <td>
@@ -116,38 +120,60 @@ $(function () {
         calculateTotals();
     });
 
-    // Selecting an item fills its name
     $(document).on('change', '.item-select', function () {
 
         let selectedId = $(this).val();
-        let selectedName = $(this).find('option:selected').text().trim();
-
         let row = $(this).closest('tr');
 
         row.find('.item-id').val(selectedId);
-        row.find('.item-name').val(selectedId ? selectedName : '');
+
+        // A manually selected item is no longer tied to the source invoice item.
+        row.find('input[name$="[source_sale_item_id]"]').val('');
+        row.find('input[name$="[source_purchase_item_id]"]').val('');
     });
 
-    // Load real invoice items
     $('#invoice_id').on('change', function () {
 
         let invoiceId = $(this).val();
 
         if (!invoiceId) {
             $('#itemsBody').empty();
-            $('#customer_id').val('');
-            $('#customer_name').val('');
+
+            $('#customer_id, #customer_name, #supplier_id, #supplier_name').val('');
+
             calculateTotals();
             return;
         }
 
-        $.get(window.dummyInvoiceItemsUrl.replace(':id', invoiceId))
+        let url = window.dummyInvoiceItemsUrl.replace(':id', invoiceId);
+
+        $.get(url)
             .done(function (response) {
 
                 $('#itemsBody').empty();
 
-                $('#customer_id').val(response.customer_id ?? '');
-                $('#customer_name').val(response.customer_name ?? '');
+                $('#transaction_type').val(response.transaction_type);
+                $('#sales_type').val(response.sales_type ?? '');
+                $('#currency').val(response.currency);
+
+                $('#currency_display').val(response.currency);
+
+                if (response.transaction_type === 'sales') {
+
+                    $('#customer_id').val(response.customer_id ?? '');
+                    $('#customer_name').val(response.customer_name ?? '');
+
+                    $('#sales_type_display').val(
+                        response.sales_type
+                            ? response.sales_type.charAt(0).toUpperCase() + response.sales_type.slice(1)
+                            : ''
+                    );
+
+                } else {
+
+                    $('#supplier_id').val(response.supplier_id ?? '');
+                    $('#supplier_name').val(response.supplier_name ?? '');
+                }
 
                 response.items.forEach(function (item) {
                     addRow(item);
@@ -155,13 +181,13 @@ $(function () {
 
                 calculateTotals();
             })
-            .fail(function () {
-                alert('Unable to load invoice details.');
+            .fail(function (xhr) {
+                alert(xhr.responseJSON?.message ?? 'Unable to load invoice details.');
             });
     });
 
-    // Existing rows when editing or validation fails
-    if (window.dummyInitialItems.length) {
+    // Load existing rows on edit or after validation errors.
+    if (window.dummyInitialItems && window.dummyInitialItems.length) {
         window.dummyInitialItems.forEach(function (item) {
             addRow(item);
         });

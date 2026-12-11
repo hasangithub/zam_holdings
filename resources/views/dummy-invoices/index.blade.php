@@ -6,93 +6,114 @@
 <div class="container-fluid">
 
     <div class="card card-outline card-primary">
+
         <div class="card-header">
             <h3 class="card-title">Dummy Invoices</h3>
 
             <div class="card-tools">
-                <a href="{{ route('dummy-invoices.create') }}"
-                   class="btn btn-primary btn-sm">
-                    <i class="fas fa-plus"></i> Create Dummy Invoice
-                </a>
+                <div class="btn-group">
+                    <button type="button"
+                            class="btn btn-primary btn-sm dropdown-toggle"
+                            data-toggle="dropdown">
+                        <i class="fas fa-plus"></i> Create Dummy Invoice
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <a href="{{ route('dummy-invoices.sales.create') }}"
+                           class="dropdown-item">
+                            <i class="fas fa-file-invoice text-success"></i>
+                            Sales Dummy Invoice
+                        </a>
+
+                        <a href="{{ route('dummy-invoices.purchases.create') }}"
+                           class="dropdown-item">
+                            <i class="fas fa-shopping-cart text-info"></i>
+                            Purchase Dummy Invoice
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="card-body">
-            @if(session('success'))
-                <div class="alert alert-success">
-                    {{ session('success') }}
-                </div>
-            @endif
+        <div class="card-body table-responsive">
 
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover table-sm" id="dummyInvoicesTable">
-                    <thead>
+            <table class="table table-bordered table-hover table-sm">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Dummy Invoice No</th>
+                        <th>Type</th>
+                        <th>Original Invoice</th>
+                        <th>Customer / Supplier</th>
+                        <th>Date</th>
+                        <th>Currency</th>
+                        <th class="text-right">Total</th>
+                        <th width="120">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($invoices as $invoice)
                         <tr>
-                            <th>Dummy Invoice</th>
-                            <th>Original Invoice</th>
-                            <th>Date</th>
-                            <th>Customer</th>
-                            <th class="text-right">Total</th>
-                            <th>Status</th>
-                            <th width="150">Action</th>
+                            <td>{{ $invoice->dummy_invoice_no }}</td>
+
+                            <td>
+                                @if($invoice->transaction_type === 'sales')
+                                    <span class="badge badge-success">Sales</span>
+                                    <small>{{ ucfirst($invoice->sales_type) }}</small>
+                                @else
+                                    <span class="badge badge-info">Purchase</span>
+                                @endif
+                            </td>
+
+                            <td>{{ $invoice->invoice_id }}</td>
+
+                            <td>
+                                {{ $invoice->transaction_type === 'sales'
+                                    ? $invoice->customer_name
+                                    : $invoice->supplier_name }}
+                            </td>
+
+                            <td>{{ \Carbon\Carbon::parse($invoice->invoice_date)->format('Y-m-d') }}</td>
+
+                            <td>{{ $invoice->currency }}</td>
+
+                            <td class="text-right">
+                                {{ number_format($invoice->total, 2) }}
+                            </td>
+
+                            <td>
+                                <a href="{{ route('dummy-invoices.edit', $invoice->id) }}"
+                                   class="btn btn-primary btn-xs">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+
+                                <form action="{{ route('dummy-invoices.destroy', $invoice->id) }}"
+                                      method="POST"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete this dummy invoice?')">
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-xs">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($dummyInvoices as $dummy)
-                            <tr>
-                                <td>{{ $dummy->dummy_invoice_no }}</td>
-                                <td>{{ $dummy->invoice->invoice_id ?? '-' }}</td>
-                                <td>{{ $dummy->invoice_date }}</td>
-                                <td>{{ $dummy->customer_name }}</td>
-                                <td class="text-right">
-                                    {{ number_format($dummy->total, 2) }}
-                                </td>
-                                <td>{{ $dummy->status }}</td>
-                                <td>
-                                    <a href="{{ route('dummy-invoices.show', $dummy->id) }}"
-                                       class="btn btn-info btn-xs">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center">
+                                No dummy invoices found.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
 
-                                    <a href="{{ route('dummy-invoices.edit', $dummy->id) }}"
-                                       class="btn btn-warning btn-xs">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
+            {{ $invoices->links() }}
 
-                                    <form action="{{ route('dummy-invoices.destroy', $dummy->id) }}"
-                                          method="POST"
-                                          class="d-inline delete-form">
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit" class="btn btn-danger btn-xs">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
         </div>
     </div>
-
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    $(function () {
-        $('#dummyInvoicesTable').DataTable({
-            order: []
-        });
-
-        $('.delete-form').on('submit', function(e) {
-            if (!confirm('Are you sure you want to delete this dummy invoice?')) {
-                e.preventDefault();
-            }
-        });
-    });
-</script>
-@endpush

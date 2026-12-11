@@ -131,6 +131,7 @@ class PurchaseController extends Controller
         */
 
             $purchase = Purchase::create([
+                'invoice_id' => $this->generatePurchaseInvoiceNumber(),
                 'branch_id' => $branchId,
                 'supplier_id' => $supplier->id,
                 'purchase_date' => $request->purchase_date,
@@ -969,5 +970,24 @@ class PurchaseController extends Controller
                 'success',
                 'Purchase amendment added successfully.'
             );
+    }
+
+    private function generatePurchaseInvoiceNumber()
+    {
+        $year = date('Y');
+
+        $lastPurchase = Purchase::where('invoice_id', 'LIKE', "ZAM/P/{$year}/%")
+            ->lockForUpdate()
+            ->orderBy('invoice_id', 'desc')
+            ->first();
+
+        $nextNumber = 1;
+
+        if ($lastPurchase) {
+            $lastNumber = (int) substr($lastPurchase->invoice_id, -4);
+            $nextNumber = $lastNumber + 1;
+        }
+
+        return 'ZAM/P/' . $year . '/' . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
 }

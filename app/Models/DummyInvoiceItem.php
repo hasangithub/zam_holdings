@@ -9,6 +9,7 @@ class DummyInvoiceItem extends Model
     protected $fillable = [
         'dummy_invoice_id',
         'source_sale_item_id',
+        'source_purchase_item_id',
         'item_id',
         'description',
         'qty',

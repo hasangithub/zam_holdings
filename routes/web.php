@@ -155,12 +155,36 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-Route::get('dummy-invoices/get-sale/{id}', [
-    DummyInvoiceController::class,
-    'getSale'
-])->name('dummy-invoices.get-sale');
 
-Route::resource('dummy-invoices', DummyInvoiceController::class);
+Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
+
+    Route::get('/', [DummyInvoiceController::class, 'index'])
+        ->name('index');
+
+    Route::get('/sales/create', [DummyInvoiceController::class, 'createSales'])
+        ->name('sales.create');
+
+    Route::get('/purchases/create', [DummyInvoiceController::class, 'createPurchase'])
+        ->name('purchases.create');
+
+    Route::get('/sales/{id}', [DummyInvoiceController::class, 'getSale'])
+        ->name('get-sale');
+
+    Route::get('/purchases/{id}', [DummyInvoiceController::class, 'getPurchase'])
+        ->name('get-purchase');
+
+    Route::post('/', [DummyInvoiceController::class, 'store'])
+        ->name('store');
+
+    Route::get('/{dummyInvoice}/edit', [DummyInvoiceController::class, 'edit'])
+        ->name('edit');
+
+    Route::put('/{dummyInvoice}', [DummyInvoiceController::class, 'update'])
+        ->name('update');
+
+    Route::delete('/{dummyInvoice}', [DummyInvoiceController::class, 'destroy'])
+        ->name('destroy');
+});
 
 
 
