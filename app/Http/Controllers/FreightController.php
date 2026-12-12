@@ -1252,12 +1252,13 @@ class FreightController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $currencyPayments = FreightCurrencyPayment::with([
-            'allocations.freight'
-        ])
-            ->where('branch_id', $branchId)
-            ->where('currency', $currency)
-            ->get();
+   $currencyPayments = FreightCurrencyPayment::with('allocations.freight')
+    ->where('branch_id', $branchId)
+    ->where('currency', $currency)
+    ->whereHas('allocations.freight', function ($query) use ($id) {
+        $query->where('freight_service_id', $id);
+    })
+    ->get();
 
         foreach ($currencyPayments as $payment) {
 
