@@ -219,7 +219,7 @@ class SupplierController extends Controller
                     ->where('journal_entry_id', $supplier->opening_journal_entry_id)
                     ->sum('debit');
 
-                if ($openingAmount > 0) {
+                if ($openingAmount) {
 
                     $ledger->push([
                         'date' => $openingJournal->journal_date,
@@ -816,7 +816,7 @@ class SupplierController extends Controller
     public function storeOpeningBalance(Request $request, Supplier $supplier)
     {
         $request->validate([
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric',
             'date'   => 'required|date',
         ]);
 
