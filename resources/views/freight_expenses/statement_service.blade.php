@@ -565,7 +565,7 @@
                     </div>
                     <div class="form-group">
                         <label>Opening Balance Amount</label>
-                        <input type="number" name="opening_amount" class="form-control" min="0.01" step="0.01" required>
+                        <input type="number" name="opening_amount" class="form-control" step="0.01" required>
                     </div>
 
                     <div class="form-group">

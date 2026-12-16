@@ -321,11 +321,11 @@
 
                 {{-- EXPENSE --}}
                 <li class="nav-item has-treeview
-                    {{ request()->routeIs('expenses.*') || request()->routeIs('expense-categories.*') ? 'menu-open' : '' }}">
+                    {{ request()->routeIs('costs.*') || request()->routeIs('costs-categories.*') ? 'menu-open' : '' }}">
 
                     <a href="#"
                         class="nav-link
-                       {{ request()->routeIs('expenses.*') || request()->routeIs('expense-categories.*') ? 'active' : '' }}">
+                       {{ request()->routeIs('costs.*') || request()->routeIs('costs-categories.*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-receipt text-danger"></i>
 
@@ -339,27 +339,19 @@
                     <ul class="nav nav-treeview">
 
                         <li class="nav-item">
-
-                            <a href="{{ route('expenses.index') }}"
-                                class="nav-link {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
-
-                                <i class="far fa-circle nav-icon text-danger"></i>
+                            <a href="{{ route('costs.index') }}"
+                                class="nav-link {{ request()->routeIs('costs.index') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-money-bill-wave"></i>
                                 <p>Expense Entry</p>
-
                             </a>
-
                         </li>
 
                         <li class="nav-item">
-
-                            <a href="{{ route('expense-categories.index') }}"
-                                class="nav-link {{ request()->routeIs('expense-categories.*') ? 'active' : '' }}">
-
-                                <i class="far fa-circle nav-icon text-warning"></i>
-                                <p>Expense Statements</p>
-
+                            <a href="{{ route('costs.index.costcategory') }}"
+                                class="nav-link {{ request()->routeIs('costs.index.costcategory') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-money-bill-wave"></i>
+                                <p>Expense Category</p>
                             </a>
-
                         </li>
 
                     </ul>
@@ -930,23 +922,7 @@
                     </ul>
                 </li>
 
-                <li class="nav-item">
-                    <a href="{{ route('costs.index') }}"
-                        class="nav-link {{ request()->routeIs('costs.*') ? 'active' : '' }}">
-                        <i class="nav-icon fas fa-money-bill-wave"></i>
-                        <p>Cost Management</p>
-                    </a>
-                </li>
-
-                 <li class="nav-item">
-                    <a href="{{ route('costs.index.costcategory') }}"
-                        class="nav-link {{ request()->routeIs('costs.*') ? 'active' : '' }}">
-                        <i class="nav-icon fas fa-money-bill-wave"></i>
-                        <p>Cost Category</p>
-                    </a>
-                </li>
-
-
+                
                  <li class="nav-item">
                     <a href="{{ route('staff-loans.index') }}"
                         class="nav-link {{ request()->routeIs('staff-loans.*') ? 'active' : '' }}">

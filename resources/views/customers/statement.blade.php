@@ -378,7 +378,7 @@
 
                             <td class="text-right text-danger">
 
-                                @if($row['debit'] > 0)
+                                @if($row['debit'] != 0)
                                 {{ number_format($row['debit'], 2) }}
                                 @else
                                 -
@@ -388,7 +388,7 @@
 
                             <td class="text-right text-success">
 
-                                @if($row['credit'] > 0)
+                                @if($row['credit'] != 0)
                                 {{ number_format($row['credit'], 2) }}
                                 @else
                                 -
@@ -500,7 +500,6 @@
                         <input type="number"
                             name="amount"
                             class="form-control"
-                            min="0.01"
                             step="0.01"
                             required>
                     </div>

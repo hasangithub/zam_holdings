@@ -151,7 +151,7 @@ class CustomerController extends Controller
                     ->where('sub_ledger_id', $customer->receivable_sub_ledger_id)
                     ->sum('debit');
 
-                if ($openingAmount > 0) {
+                if ($openingAmount) {
 
                     $ledger->push([
                         'date' => $openingJournal->journal_date,
@@ -426,7 +426,7 @@ class CustomerController extends Controller
     public function storeOpeningBalance(Request $request, Customer $customer)
     {
         $request->validate([
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric',
             'date'   => 'required|date',
         ]);
 

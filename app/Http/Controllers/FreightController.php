@@ -560,7 +560,7 @@ class FreightController extends Controller
     {
         $request->validate([
             'opening_date' => ['required', 'date'],
-            'opening_amount' => ['required', 'numeric', 'gt:0'],
+            'opening_amount' => ['required', 'numeric'],
         ]);
 
         DB::transaction(function () use ($request, $id) {
