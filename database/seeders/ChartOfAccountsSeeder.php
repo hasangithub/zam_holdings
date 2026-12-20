@@ -205,5 +205,10 @@ class ChartOfAccountsSeeder extends Seeder
             'account_group_id' => $fixedAssets->id,
             'name' => 'Staff Loan'
         ]);
+
+        $supplierAdvance = Ledger::firstOrCreate([
+            'account_group_id' => $currentAssets->id,
+            'name' => 'Supplier Advance'
+        ]);
     }
 }

@@ -113,7 +113,7 @@ class PaymentEntryController extends Controller
         $branchId = auth()->user()->branch_id;
         $amount = round((float) $data['amount'], 2);
 
-        DB::transaction(function () use ($data, $branchId, $amount) {
+        DB::transaction(function () use ($data, $branchId, $amount, $request) {
 
             // Prevent duplicate submissions.
             $existingToken = RequestToken::where(

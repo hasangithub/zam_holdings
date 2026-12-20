@@ -43,6 +43,7 @@ use App\Http\Controllers\CostController;
 use App\Http\Controllers\StaffLoanController;
 use App\Http\Controllers\StaffLoanRepaymentController;
 use App\Http\Controllers\DummyInvoiceController;
+use App\Http\Controllers\SupplierAdvanceController;
 use Illuminate\Support\Facades\Artisan;
 // Route::get('/', function () {
 //     return view('welcome');
@@ -416,6 +417,18 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
 
     Route::post('/payment-entries', [PaymentEntryController::class, 'store'])
         ->name('payment-entries.store');
+
+    
+
+
+Route::get('/supplier-advances',
+    [SupplierAdvanceController::class, 'index']
+)->name('supplier-advances.index');
+
+Route::post('/supplier-advances',
+    [SupplierAdvanceController::class, 'store']
+)->name('supplier-advances.store');
+
 
 
     Route::resource('freight-records', FreightRecordController::class);
