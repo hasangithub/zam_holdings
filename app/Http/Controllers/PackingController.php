@@ -143,8 +143,11 @@ class PackingController extends Controller
 
     public function create()
     {
-        $items = Item::with('category')
-            ->orderBy('name')
+        $branchId = null;
+        $items = Item::whereHas('branchStocks', function ($query) use ($branchId) {
+            $query->where('qty', '>', 0);
+        })
+            ->orderBy('item_code')
             ->get();
 
         $customers = Customer::orderBy('name')->get();
