@@ -40,28 +40,6 @@
                             </div>
                         </div>
 
-                        {{-- Customer Code --}}
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>
-                                    Customer Code
-                                    <span class="text-danger">*</span>
-                                </label>
-
-                                <input type="text"
-                                    name="customer_code"
-                                    class="form-control form-control-sm text-uppercase"
-                                    maxlength="3"
-                                    placeholder="ABC"
-                                    value="{{ old('customer_code') }}"
-                                    required>
-
-                                <small class="text-muted">
-                                    Example: ABC, ZAM, JHN
-                                </small>
-                            </div>
-                        </div>
-
                         {{-- Phone --}}
                         <div class="col-md-6">
                             <div class="form-group">

@@ -469,6 +469,7 @@ public function invoiceProfitAnalysis(Request $request)
     public function customerSummaryLocal(Request $request)
     {
         $customers = Customer::query()
+            ->select('customers.*')
             ->where('branch_id', auth()->user()->branch_id)
             ->where('customer_type', 'local')
             ->selectSub(function ($query) {
@@ -489,10 +490,14 @@ public function invoiceProfitAnalysis(Request $request)
             ->orderBy('name')
             ->get();
 
+        
+
         $customers->each(function ($customer) {
 
             $customer->opening_balance =
                 (float) ($customer->opening_balance ?? 0);
+
+            $customer->name = $customer->name ?? $customer->consignee_name ?? 'Unnamed Customer';
 
             $customer->total_sales =
                 (float) ($customer->total_sales ?? 0)
@@ -503,6 +508,8 @@ public function invoiceProfitAnalysis(Request $request)
                 ($customer->total_paid ?? 0);
         });
 
+        
+
         return view('reports.customer-summary-local', compact(
             'customers'
         ));
@@ -511,6 +518,7 @@ public function invoiceProfitAnalysis(Request $request)
     public function customerSummaryExport(Request $request)
     {
         $customers = Customer::query()
+         ->select('customers.*')
             ->where('branch_id', auth()->user()->branch_id)
             ->where('customer_type', 'export')
             ->selectSub(function ($query) {

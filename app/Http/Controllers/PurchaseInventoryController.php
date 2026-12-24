@@ -8,6 +8,7 @@ use App\Models\JournalEntryReference;
 use App\Models\PurchaseInventory;
 use App\Models\PurchaseInventoryItem;
 use App\Models\SaleItemFifo;
+use App\Models\SubLedger;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,57 +58,41 @@ class PurchaseInventoryController extends Controller
     */
 
         $request->validate([
-
-            'supplier_id' =>
-            'required|exists:suppliers,id',
-
-            'purchase_date' =>
-            'required|date',
-
-            'item_id' =>
-            'required|array|min:1',
-
-            'item_id.*' =>
-            'required|exists:items,id',
-
-            'qty' =>
-            'required|array|min:1',
-
-            'qty.*' =>
-            'required|numeric|min:0.001',
-
-            'price' =>
-            'required|array|min:1',
-
-            'price.*' =>
-            'required|numeric|min:0',
-
+            'supplier_id' => 'nullable',
+            'supplier_name' => 'nullable|string|max:255',
+            'purchase_date' => 'required|date',
+            'item_id' => 'required|array|min:1',
+            'item_id.*' => 'required|exists:items,id',
+            'qty' => 'required|array|min:1',
+            'qty.*' => 'required|numeric|min:0.001',
+            'price' => 'required|array|min:1',
+            'price.*' => 'required|numeric|min:0',
         ]);
-
-
-        /*
-    |--------------------------------------------------------------------------
-    | Transaction
-    |--------------------------------------------------------------------------
-    */
 
         DB::transaction(function () use ($request, $branchId) {
 
-            /*
-        |--------------------------------------------------------------------------
-        | Supplier
-        |--------------------------------------------------------------------------
-        */
+            $newSupplierName = trim($request->new_supplier_name ?? '');
 
-            $supplier = Supplier::lockForUpdate()
-                ->findOrFail($request->supplier_id);
+            if ($newSupplierName !== '') {
 
+                $supplier = Supplier::create([
+                    'name' => $newSupplierName,
+                    'branch_id' => $branchId,
+                    'supplier_type' => 'Packing Material'
+                ]);
 
-            /*
-        |--------------------------------------------------------------------------
-        | Supplier Must Have Liability Sub Ledger
-        |--------------------------------------------------------------------------
-        */
+                $subLedger = SubLedger::create([
+
+                    'ledger_id' => 8,
+                    'name'      => $newSupplierName,
+                ]);
+
+                $supplier->update([
+                    'liability_sub_ledger_id' => $subLedger->id,
+                ]);
+            } else {
+                $supplier = Supplier::lockForUpdate()->findOrFail($request->supplier_id);
+            }
 
             if (!$supplier->liability_sub_ledger_id) {
 
@@ -116,47 +101,17 @@ class PurchaseInventoryController extends Controller
                 );
             }
 
-
-            /*
-        |--------------------------------------------------------------------------
-        | Create Purchase Inventory Header
-        |--------------------------------------------------------------------------
-        */
-
             $purchase = PurchaseInventory::create([
-
-                'branch_id' =>
-                $branchId,
-
-                'supplier_id' =>
-                $supplier->id,
-
-                'purchase_date' =>
-                $request->purchase_date,
-
-                'total' =>
-                0,
-
-                'paid_amount' =>
-                0,
-
-                'balance_amount' =>
-                0,
-
-                'payment_status' =>
-                'unpaid',
-
+                'branch_id' => $branchId,
+                'supplier_id' => $supplier->id,
+                'purchase_date' => $request->purchase_date,
+                'total' => 0,
+                'paid_amount' => 0,
+                'balance_amount' => 0,
+                'payment_status' =>'unpaid',
             ]);
 
-
             $total = 0;
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | Create Purchase Items
-        |--------------------------------------------------------------------------
-        */
 
             foreach ($request->item_id as $key => $itemId) {
 

@@ -15,7 +15,6 @@ class Customer extends Model
         'name',
         'consignee_name',
         'consignee_address',
-        'customer_code',
         'phone',
         'receivable_sub_ledger_id',
         'opening_journal_entry_id'

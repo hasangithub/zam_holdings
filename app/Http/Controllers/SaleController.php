@@ -26,6 +26,7 @@ use App\Models\PortOfLoading;
 use App\Models\CountryOfOrigin;
 use App\Models\ModeOfPayment;
 use App\Models\ModeOfShipping;
+use App\Models\SubLedger;
 
 class SaleController extends Controller
 {
@@ -64,6 +65,8 @@ class SaleController extends Controller
             ->select([
                 'branch_item_stocks.item_id',
                 'items.name as item_name',
+                'items.item_code',
+                'items.id',
                 'branch_item_stocks.average_cost',
                 'branch_item_stocks.qty as total_qty',
             ])
@@ -109,6 +112,7 @@ class SaleController extends Controller
             ->select([
                 'branch_item_stocks.item_id',
                 'items.name as item_name',
+                'items.item_code',
                 'branch_item_stocks.average_cost',
                 'branch_item_stocks.qty as total_qty',
             ])
@@ -129,11 +133,11 @@ class SaleController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['nullable'],
+            'new_customer_name' => ['nullable', 'string', 'max:255'],
             'sale_date' => ['required', 'date'],
             'status' => ['required', 'in:draft,completed'],
             'items' => ['required', 'array', 'min:1'],
-            'internal_invoice_id' => ['nullable', 'string', 'max:255'],
             'items.*.item_id' => [
                 'required',
                 'integer',
@@ -146,9 +150,38 @@ class SaleController extends Controller
 
         $branchId = (int) auth()->user()->branch_id;
 
-        DB::transaction(function () use ($validated, $branchId) {
+        DB::transaction(function () use ($validated, $branchId, $request) {
 
-            $customer = Customer::findOrFail($validated['customer_id']);
+            $customer = null;
+
+            if ($request->filled('new_customer_name')) {
+
+                $customerName = trim($request->new_customer_name);
+
+                $customer = Customer::firstOrCreate(
+                    [
+                        'branch_id' => $branchId,
+                        'name' => $customerName,
+                        'customer_type' => 'local',
+                    ]
+                );
+
+                $subLedger = SubLedger::create([
+                    'ledger_id' => 6,
+                    'name'      => $customer->name,
+                ]);
+
+                $customer->update([
+                    'receivable_sub_ledger_id' => $subLedger->id,
+                ]);
+            } elseif ($request->filled('customer_id')) {
+                $customer = Customer::where('branch_id', $branchId)->findOrFail($validated['customer_id']);
+            } else {
+                return back()
+                    ->withInput()
+                    ->withErrors(['customer_id' => 'Please select or enter a customer.']);
+            }
+
 
             if (!$customer->receivable_sub_ledger_id) {
                 throw ValidationException::withMessages([
@@ -157,14 +190,16 @@ class SaleController extends Controller
                 ]);
             }
 
+            $invoiceId = $this->generateInvoiceId('SI');
+
             $sale = Sale::create([
                 'branch_id' => $branchId,
                 'customer_id' => $customer->id,
                 'sale_date' => $validated['sale_date'],
                 'total' => 0,
                 'status' => $validated['status'],
-                'internal_invoice_id' => $validated['internal_invoice_id'],
-                'invoice_id' => $this->generateInvoiceId($customer->customer_code),
+                'internal_invoice_id' => $invoiceId,
+                'invoice_id' => $invoiceId,
             ]);
 
             $total = 0;
@@ -292,7 +327,8 @@ class SaleController extends Controller
     public function storeExport(Request $request)
     {
         $request->validate([
-            'customer_id'                => 'required|exists:customers,id',
+            'customer_id' => 'nullable',
+            'new_customer_name' => 'nullable|string|max:255',
             'exchange_rate'              => 'required|numeric|gt:0',
             'sale_date'                  => 'required|date',
             'status'                     => 'required|in:draft,completed',
@@ -336,8 +372,35 @@ class SaleController extends Controller
                     $request->mode_of_shipping
                 );
 
-                $customer = Customer::lockForUpdate()
-                    ->findOrFail($request->customer_id);
+                $customer = null;
+
+                if ($request->filled('new_customer_name')) {
+
+                    $customerName = trim($request->new_customer_name);
+
+                    $customer = Customer::firstOrCreate(
+                        [
+                            'branch_id' => $branchId,
+                            'name' => $customerName,
+                            'customer_type' => 'export',
+                        ]
+                    );
+
+                    $subLedger = SubLedger::create([
+                        'ledger_id' => 6,
+                        'name'      => $customer->name,
+                    ]);
+
+                    $customer->update([
+                        'receivable_sub_ledger_id' => $subLedger->id,
+                    ]);
+                } elseif ($request->filled('customer_id')) {
+                    $customer = Customer::where('branch_id', $branchId)->findOrFail($request->customer_id);
+                } else {
+                    return back()
+                        ->withInput()
+                        ->withErrors(['customer_id' => 'Please select or enter a customer.']);
+                }
 
                 $exchangeRate = (float) $request->exchange_rate;
                 $status = $request->status;
@@ -353,7 +416,7 @@ class SaleController extends Controller
                     'status'             => $status,
                     'internal_invoice_id' => $request->internal_invoice_id,
                     'invoice_id'         => $this->generateInvoiceId(
-                        $customer->customer_code
+                        'SI'
                     ),
 
                     'airway_no'          => $request->airway_no,

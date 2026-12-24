@@ -176,18 +176,26 @@
                                     @enderror
                                 </div>
 
-                                <div class="col-md-4 form-group">
-                                    <label>Customer</label>
-                                    <select name="customer_id" class="form-control form-control-sm" required>
-                                        <option value="">Select Customer</option>
-                                        @foreach($customers as $c)
-                                        <option value="{{ $c->id }}" {{ old('customer_id') == $c->id ? 'selected' : '' }}>
+                                  <div class="col-md-4 form-group mb-2">
+                                <label for="customer_id">
+                                    Customer <span class="text-danger">*</span>
+                                </label>
+
+                                <select name="customer_id" id="customer_id" class="form-control form-control-sm" required>
+
+                                    <option value="">Select or type new customer</option>
+
+                                    @foreach($customers as $c)
+                                        <option value="{{ $c->id }}" {{ (string) old('customer_id') === (string) $c->id ? 'selected' : '' }}>
                                             {{ $c->name }}
                                         </option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                    @endforeach
 
+                                </select>
+
+                                <input type="hidden" name="new_customer_name" id="new_customer_name"
+                                    value="{{ old('new_customer_name') }}">
+                            </div>
                                 <div class="col-md-4 form-group">
                                     <label>Exchange Rate</label>
                                     <input type="number" step="0.0001" name="exchange_rate"
@@ -310,6 +318,7 @@
                                     <option value="{{ $s->item_id }}"
                                         data-name="{{ $s->item_name }}"
                                         data-stock="{{ $s->total_qty }}"
+                                        data-item-code="{{ $s->item_code }}"
                                         data-cost="{{ $s->average_cost }}">
                                         {{ $s->item_name }} |
                                         Average Cost: {{ number_format($s->average_cost, 2) }} |
@@ -438,210 +447,383 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const step1 = document.getElementById('wizardStep1');
-        const step2 = document.getElementById('wizardStep2');
-        const form = document.getElementById('exportSaleForm');
-        const picker = document.getElementById('wizardItemPicker');
-        const tbody = document.querySelector('#salesTable tbody');
-        const selectedItems = new Map();
-        let rowIndex = 0;
 
-        const itemSelect = new TomSelect(picker, {
-            plugins: ['remove_button'],
-            create: false,
-            maxItems: null,
-            hideSelected: true,
-            placeholder: 'Search and select items...',
-            dropdownParent: 'body',
-            closeAfterSelect: false
+document.addEventListener('DOMContentLoaded', function() {
+    const step1 = document.getElementById('wizardStep1');
+    const step2 = document.getElementById('wizardStep2');
+    const form = document.getElementById('exportSaleForm');
+    const picker = document.getElementById('wizardItemPicker');
+    const tbody = document.querySelector('#salesTable tbody');
+
+    const selectedItems = new Map();
+    let rowIndex = 0;
+
+    console.log('[EXPORT SALE] Initializing item selector');
+
+    // Read item information directly from original HTML options
+    const itemMetadata = {};
+
+    Array.from(picker.options).forEach(function(option) {
+        if (!option.value) return;
+
+        itemMetadata[String(option.value)] = {
+            id: String(option.value),
+            item_code: String(option.dataset.itemCode || '').trim(),
+            name: option.dataset.name || option.textContent.trim(),
+            stock: Number(option.dataset.stock || 0),
+            cost: Number(option.dataset.cost || 0)
+        };
+    });
+
+    console.log('[EXPORT SALE] Original item metadata:', itemMetadata);
+    console.log('[EXPORT SALE] Total available items:', Object.keys(itemMetadata).length);
+
+    const itemSelect = new TomSelect(picker, {
+        plugins: ['remove_button'],
+        create: false,
+        maxItems: null,
+        hideSelected: true,
+        placeholder: 'Search and select items...',
+        dropdownParent: 'body',
+        closeAfterSelect: false,
+
+        onInitialize: function() {
+            const self = this;
+
+            console.log('[EXPORT SALE] Tom Select initialized');
+            console.log('[EXPORT SALE] Tom Select option IDs:', Object.keys(self.options));
+
+            const selectAllOption = document.createElement('div');
+            selectAllOption.className = 'option select-all-option';
+
+            selectAllOption.innerHTML =
+                '<strong><i class="fas fa-check-double mr-1"></i> Select All Items</strong>';
+
+            selectAllOption.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const allItems = Object.keys(self.options);
+
+                console.log('[EXPORT SALE] Select All clicked');
+                console.log('[EXPORT SALE] Selecting item IDs:', allItems);
+
+                self.setValue(allItems, true);
+                self.close();
+            });
+
+            self.dropdown.insertBefore(selectAllOption, self.dropdown.firstChild);
+        }
+    });
+
+    // Synchronize selected items and sort by item_code
+    function syncSelectedItems() {
+        selectedItems.clear();
+
+        console.log('[EXPORT SALE] Syncing selected items');
+        console.log('[EXPORT SALE] Selected IDs:', itemSelect.items);
+
+        itemSelect.items.forEach(function(value) {
+            const id = String(value);
+            const item = itemMetadata[id];
+
+            if (!item) {
+                console.warn('[EXPORT SALE] Item metadata not found:', id);
+                return;
+            }
+
+            selectedItems.set(id, item);
+
+            console.log('[EXPORT SALE] Selected item:', {
+                item_id: item.id,
+                item_code: item.item_code,
+                item_name: item.name
+            });
         });
 
-        function syncSelectedItems() {
-            selectedItems.clear();
-            itemSelect.items.forEach(function(value) {
-                const id = String(value);
-                const option = picker.querySelector('option[value="' + CSS.escape(id) + '"]');
-                if (!option) return;
-                selectedItems.set(id, {
-                    id: id,
-                    name: option.dataset.name || option.textContent.trim(),
-                    stock: Number(option.dataset.stock || 0),
-                    cost: Number(option.dataset.cost || 0)
-                });
-            });
-        }
+        console.log('[EXPORT SALE] Selected items before sorting:',
+            Array.from(selectedItems.values())
+        );
+    }
 
-        itemSelect.on('item_add', syncSelectedItems);
-        itemSelect.on('item_remove', syncSelectedItems);
+    itemSelect.on('item_add', function(value) {
+        console.log('[EXPORT SALE] Item added:', value);
+        syncSelectedItems();
+    });
 
+    itemSelect.on('item_remove', function(value) {
+        console.log('[EXPORT SALE] Item removed:', value);
+        syncSelectedItems();
+    });
 
-        function makeItemRow(item) {
-            const tr = document.createElement('tr');
-            tr.dataset.itemId = item.id;
+    function makeItemRow(item) {
+        const tr = document.createElement('tr');
+        tr.dataset.itemId = item.id;
 
-            tr.innerHTML = `
-        <td>
-            <input type="hidden" name="items[${rowIndex}][item_id]" value="${item.id}">
-            <strong>${escapeHtml(item.name)}</strong>
-            <small class="d-block text-muted">
-                Average Cost: ${Number(item.cost).toFixed(2)}
-                | Stock: ${Number(item.stock).toFixed(3)}
-            </small>
-        </td>
+        tr.innerHTML = `
+            <td>
+                <input type="hidden" name="items[${rowIndex}][item_id]" value="${item.id}">
+                <strong>${escapeHtml(item.name)}</strong>
+                <small class="d-block text-muted">
+                    Item Code: ${escapeHtml(item.item_code || '-')}
+                    | Average Cost: ${Number(item.cost).toFixed(2)}
+                    | Stock: ${Number(item.stock).toFixed(3)}
+                </small>
+            </td>
 
-        <td>
-            <input type="number"
-                name="items[${rowIndex}][qty]"
-                class="form-control form-control-sm qty-input"
-                min="0.001"
-                step="0.001"
-                max="${item.stock}"
-                value=""
-                required
-                placeholder="Enter quantity">
-        </td>
+            <td>
+                <input type="number"
+                    name="items[${rowIndex}][qty]"
+                    class="form-control form-control-sm qty-input"
+                    min="0.001"
+                    step="0.001"
+                    max="${item.stock}"
+                    value=""
+                    required
+                    placeholder="Enter quantity">
+            </td>
 
-        <td>
-            <input type="number"
-                name="items[${rowIndex}][sale_price_foreign]"
-                class="form-control form-control-sm price-input"
-                min="0"
-                step="0.01"
-                value=""
-                required
-                placeholder="Enter USD price">
-        </td>
+            <td>
+                <input type="number"
+                    name="items[${rowIndex}][sale_price_foreign]"
+                    class="form-control form-control-sm price-input"
+                    min="0"
+                    step="0.01"
+                    value=""
+                    required
+                    placeholder="Enter USD price">
+            </td>
 
-        <td class="text-center">
-            <button type="button" class="btn btn-danger btn-sm removeRow">
-                <i class="fas fa-times"></i>
-            </button>
-        </td>
-    `;
+            <td class="text-center">
+                <button type="button" class="btn btn-danger btn-sm removeRow">
+                    <i class="fas fa-times"></i>
+                </button>
+            </td>
+        `;
 
-            rowIndex++;
-            return tr;
-        }
+        rowIndex++;
+        return tr;
+    }
 
-        function escapeHtml(value) {
-            return String(value).replace(/[&<>"']/g, function(ch) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#039;'
-                } [ch];
-            });
-        }
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function(ch) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[ch];
+        });
+    }
 
-        function buildItemsTable() {
-            syncSelectedItems();
-            tbody.innerHTML = '';
-            rowIndex = 0;
-            selectedItems.forEach(function(item) {
-                tbody.appendChild(makeItemRow(item));
-            });
-        }
+    function buildItemsTable() {
+        syncSelectedItems();
 
-        function validateStep1() {
-            const fields = step1.querySelectorAll('input[required], select[required], textarea[required]');
-            for (const field of fields) {
-                if (!field.value) {
-                    field.classList.add('is-invalid');
-                    field.focus();
-                    return false;
-                }
-                field.classList.remove('is-invalid');
+        // Sort by item_code (numeric-aware)
+        const sortedItems = Array.from(selectedItems.values()).sort(function(a, b) {
+            const codeA = String(a.item_code || '').trim();
+            const codeB = String(b.item_code || '').trim();
+
+            if (!codeA && !codeB) {
+                return a.name.localeCompare(b.name);
             }
-            syncSelectedItems();
-            if (selectedItems.size === 0) {
-                alert('Please select at least one item before continuing.');
-                itemSelect.focus();
+
+            if (!codeA) return 1;
+            if (!codeB) return -1;
+
+            return codeA.localeCompare(codeB, undefined, {
+                numeric: true,
+                sensitivity: 'base'
+            });
+        });
+
+        console.log('======================================');
+        console.log('[EXPORT SALE] SORTED ITEMS BY ITEM CODE');
+        console.log('======================================');
+
+        console.log('[EXPORT SALE] Sorted item details:', sortedItems);
+
+        sortedItems.forEach(function(item, index) {
+            console.log(
+                '[EXPORT SALE] Position:', index + 1,
+                '| Item ID:', item.id,
+                '| Item Code:', item.item_code,
+                '| Item Name:', item.name
+            );
+        });
+
+        tbody.innerHTML = '';
+        rowIndex = 0;
+
+        sortedItems.forEach(function(item) {
+            tbody.appendChild(makeItemRow(item));
+        });
+
+        console.log('[EXPORT SALE] Step 2 table built. Total items:', sortedItems.length);
+    }
+
+    function validateStep1() {
+        const fields = step1.querySelectorAll(
+            'input[required], select[required], textarea[required]'
+        );
+
+        for (const field of fields) {
+            if (!field.value) {
+                field.classList.add('is-invalid');
+                field.focus();
                 return false;
             }
 
-            return true;
+            field.classList.remove('is-invalid');
         }
 
-        document.getElementById('nextStep').addEventListener('click', function() {
-            if (!validateStep1()) {
-                alert('Please complete the required export sale details and select at least one item.');
-                return;
-            }
-            buildItemsTable();
-            step1.style.display = 'none';
-            step2.style.display = 'block';
-        });
+        syncSelectedItems();
 
-        document.getElementById('backStep').addEventListener('click', function() {
-            step2.style.display = 'none';
-            step1.style.display = 'block';
-        });
-
-        document.getElementById('addRow').addEventListener('click', function() {
-            step2.style.display = 'none';
-            step1.style.display = 'block';
+        if (selectedItems.size === 0) {
+            alert('Please select at least one item before continuing.');
             itemSelect.focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    document.getElementById('nextStep').addEventListener('click', function() {
+        console.log('[EXPORT SALE] Next button clicked');
+
+        if (!validateStep1()) {
+            alert('Please complete the required export sale details and select at least one item.');
+            return;
+        }
+
+        buildItemsTable();
+
+        step1.style.display = 'none';
+        step2.style.display = 'block';
+    });
+
+    document.getElementById('backStep').addEventListener('click', function() {
+        step2.style.display = 'none';
+        step1.style.display = 'block';
+    });
+
+    document.getElementById('addRow').addEventListener('click', function() {
+        step2.style.display = 'none';
+        step1.style.display = 'block';
+        itemSelect.focus();
+    });
+
+    document.addEventListener('click', function(event) {
+        const button = event.target.closest('.removeRow');
+        if (!button) return;
+
+        const row = button.closest('tr');
+        const id = String(row.dataset.itemId || '');
+
+        console.log('[EXPORT SALE] Removing row:', id);
+
+        if (selectedItems.has(id)) {
+            itemSelect.removeItem(id);
+        }
+
+        row.remove();
+    });
+
+    document.addEventListener('input', function(event) {
+        if (event.target.matches('.qty-input')) {
+            const max = Number(event.target.max || 0);
+
+            if (Number(event.target.value) > max) {
+                alert('Quantity cannot exceed stock: ' + max);
+                event.target.value = max;
+            }
+        }
+    });
+
+    form.addEventListener('submit', function(event) {
+        if (step2.style.display === 'none') {
+            event.preventDefault();
+            document.getElementById('nextStep').click();
+            return;
+        }
+
+        let valid = tbody.querySelectorAll('tr').length > 0;
+
+        tbody.querySelectorAll('tr').forEach(function(row) {
+            const qty = row.querySelector('.qty-input');
+            const price = row.querySelector('.price-input');
+
+            if (
+                !qty ||
+                Number(qty.value) <= 0 ||
+                qty.value === '' ||
+                Number(qty.value) > Number(qty.max) ||
+                !price ||
+                price.value === '' ||
+                Number(price.value) < 0
+            ) {
+                valid = false;
+            }
         });
 
-        document.addEventListener('click', function(event) {
-            const button = event.target.closest('.removeRow');
-            if (!button) return;
-            const row = button.closest('tr');
-            const id = String(row.dataset.itemId || '');
-            const item = selectedItems.get(id);
-            if (item) {
-                itemSelect.removeItem(id);
-            }
-            row.remove();
-        });
+        if (!valid) {
+            event.preventDefault();
+            alert('Please enter a valid quantity within stock and a sale price in USD for every item.');
+        }
+    });
 
-        document.addEventListener('input', function(event) {
-            if (event.target.matches('.qty-input')) {
-                const max = Number(event.target.max || 0);
-                if (Number(event.target.value) > max) {
-                    alert('Quantity cannot exceed stock: ' + max);
-                    event.target.value = max;
-                }
+    document.querySelectorAll('.lookup-select').forEach(function(element) {
+        new TomSelect(element, {
+            create: true,
+            createOnBlur: true,
+            persist: false,
+            maxOptions: 1000,
+            placeholder: 'Select or type a new value...',
+            dropdownParent: 'body',
+            createFilter: function(input) {
+                return input.trim().length > 0;
             }
         });
+    });
 
-        form.addEventListener('submit', function(event) {
-            if (step2.style.display === 'none') {
-                event.preventDefault();
-                document.getElementById('nextStep').click();
-                return;
-            }
-            let valid = tbody.querySelectorAll('tr').length > 0;
-            tbody.querySelectorAll('tr').forEach(function(row) {
-                const qty = row.querySelector('.qty-input');
-                const price = row.querySelector('.price-input');
-                if (!qty || Number(qty.value) <= 0 || qty.value === '' || Number(qty.value) > Number(qty.max) || !price || price.value === '' || Number(price.value) < 0) valid = false;
-            });
-            if (!valid) {
-                event.preventDefault();
-                alert('Please enter a valid quantity within stock and a sale price in USD for every item.');
-            }
-        });
+    console.log('[EXPORT SALE] Initialization completed');
 
-        document.querySelectorAll('.lookup-select').forEach(function(element) {
+     const customerSelect = document.getElementById('customer_id');
+            const newCustomerInput = document.getElementById('new_customer_name');
 
-            new TomSelect(element, {
+            // Keep existing customer IDs separately
+            const existingCustomerIds = new Set(
+                Array.from(customerSelect.options)
+                    .map(option => option.value)
+                    .filter(value => value !== '')
+            );
+
+            // Customer TomSelect
+            const customerTomSelect = new TomSelect(customerSelect, {
                 create: true,
                 createOnBlur: true,
                 persist: false,
                 maxOptions: 1000,
-                placeholder: 'Select or type a new value...',
+                placeholder: 'Search or type new customer...',
                 dropdownParent: 'body',
-                createFilter: function(input) {
+
+                createFilter: function (input) {
                     return input.trim().length > 0;
+                },
+
+                onChange: function (value) {
+                    if (value && !existingCustomerIds.has(value)) {
+                        newCustomerInput.value = value.trim();
+                    } else {
+                        newCustomerInput.value = '';
+                    }
+
+                    console.log('Selected customer:', value);
+                    console.log('New customer:', newCustomerInput.value);
                 }
             });
+});
 
-        });
-
-    });
 </script>
 @endpush
