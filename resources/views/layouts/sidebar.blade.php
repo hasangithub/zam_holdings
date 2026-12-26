@@ -954,6 +954,15 @@
                     </ul>
                 </li>
 
+                <li class="nav-item">
+                    <a href="{{ route('supplier-advances.index') }}"
+                        class="nav-link {{ request()->routeIs('supplier-advances.*') ? 'active' : '' }}">
+
+                        <i class="nav-icon fas fa-hand-holding-usd"></i>
+                        <p>Supplier Advances</p>
+                    </a>
+                </li>
+
             </ul>
 
         </nav>
