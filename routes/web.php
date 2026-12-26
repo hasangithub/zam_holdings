@@ -44,6 +44,7 @@ use App\Http\Controllers\StaffLoanController;
 use App\Http\Controllers\StaffLoanRepaymentController;
 use App\Http\Controllers\DummyInvoiceController;
 use App\Http\Controllers\SupplierAdvanceController;
+use App\Http\Controllers\BankOtherController;
 use Illuminate\Support\Facades\Artisan;
 // Route::get('/', function () {
 //     return view('welcome');
@@ -153,9 +154,6 @@ Route::middleware(['auth'])->group(function () {
         '/customers/{id}/amendments',
         [SaleController::class, 'storeAmendment']
     )->name('customers.amendments.store');
-
-
-
 
 Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
 
@@ -496,6 +494,41 @@ Route::post('/supplier-advances',
         [FreightController::class, 'updateServicePayment']
     )->name('freight-services.payment.update');
 });
+
+
+
+Route::prefix('bank-others')
+    ->name('bank-others.')
+    ->controller(BankOtherController::class)
+    ->group(function () {
+
+        // Banks & Others
+        Route::get('/', 'index')->name('index');
+
+        Route::get('/create-type', 'createType')
+            ->name('create-type');
+
+        Route::post('/store-type', 'storeType')
+            ->name('store-type');
+
+        // Entries
+        Route::get('/entries', 'entries')
+            ->name('entries');
+
+        Route::get('/entries/create', 'createEntry')
+            ->name('create-entry');
+
+        Route::post('/entries/store', 'storeEntry')
+            ->name('store-entry');
+
+        // Individual statement
+        Route::get('/{id}/statement', 'statement')
+            ->name('statement');
+
+        // Payment
+        Route::post('/{id}/payment', 'storePayment')
+            ->name('payment');
+    });
 
 Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(function () {
 

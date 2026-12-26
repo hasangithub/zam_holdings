@@ -9,16 +9,13 @@
 
         <nav class="mt-2">
 
-            <ul class="nav nav-pills nav-sidebar flex-column text-sm"
-                data-widget="treeview"
-                role="menu"
+            <ul class="nav nav-pills nav-sidebar flex-column text-sm" data-widget="treeview" role="menu"
                 data-accordion="false">
                 {{-- DASHBOARD --}}
                 <li class="nav-item has-treeview
                     {{ request()->is('dashboard*') || request()->is('reports.supplier-summary') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('dashboard*') || request()->is('reports.supplier-summary') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-tachometer-alt text-primary"></i>
@@ -43,8 +40,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a href="/dashboard"
-                                class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}">
+                            <a href="/dashboard" class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}">
 
                                 <i class="nav-icon fas fa-tachometer-alt text-info"></i>
                                 <p>Financial</p>
@@ -60,8 +56,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('customers*') || request()->is('customers*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('customers*') || request()->is('customers*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-shopping-cart text-primary"></i>
@@ -131,8 +126,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('suppliers*') || request()->is('reports.supplier-summary') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('suppliers*') || request()->is('reports.supplier-summary') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-shopping-cart text-primary"></i>
@@ -170,8 +164,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('purchases*') || request()->is('stock-summary*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('purchases*') || request()->is('stock-summary*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-shopping-cart text-primary"></i>
@@ -187,8 +180,7 @@
 
                         <li class="nav-item">
 
-                            <a href="/purchases"
-                                class="nav-link {{ request()->is('purchases*') ? 'active' : '' }}">
+                            <a href="/purchases" class="nav-link {{ request()->is('purchases*') ? 'active' : '' }}">
 
                                 <i class="far fa-circle nav-icon text-primary"></i>
                                 <p>Purchase Entry</p>
@@ -217,8 +209,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('sales*') || request()->is('export-sales*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('sales*') || request()->is('export-sales*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-cash-register text-success"></i>
@@ -260,7 +251,8 @@
 
 
                 {{-- INVENTORY --}}
-                <li class="nav-item has-treeview
+                <li
+                    class="nav-item has-treeview
                     {{ request()->is('purchase-inventories*') || request()->is('inventory-summary*') ? 'menu-open' : '' }}">
 
                     <a href="#"
@@ -320,7 +312,8 @@
                 </li>
 
                 {{-- EXPENSE --}}
-                <li class="nav-item has-treeview
+                <li
+                    class="nav-item has-treeview
                     {{ request()->routeIs('costs.*') || request()->routeIs('costs-categories.*') ? 'menu-open' : '' }}">
 
                     <a href="#"
@@ -362,8 +355,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('freight-services*') || request()->is('freights*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('freight-services*') || request()->is('freights*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-ship text-primary"></i>
@@ -391,8 +383,7 @@
 
                         <li class="nav-item">
 
-                            <a href="/freights"
-                                class="nav-link {{ request()->is('freights*') ? 'active' : '' }}">
+                            <a href="/freights" class="nav-link {{ request()->is('freights*') ? 'active' : '' }}">
 
                                 <i class="fas fa-file-invoice-dollar nav-icon text-warning"></i>
                                 <p>Freight & Handling Charges</p>
@@ -430,8 +421,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('freight-services*') || request()->is('freights*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('freight-services*') || request()->is('freights*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-ship text-primary"></i>
@@ -476,8 +466,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->routeIs('accounting.*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->routeIs('accounting.*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-calculator text-warning"></i>
@@ -494,8 +483,7 @@
                         {{-- CHART OF ACCOUNTS --}}
                         <li class="nav-item">
 
-                            <a href="{{ route('accounting.chart-of-accounts.index') }}"
-                                class="nav-link
+                            <a href="{{ route('accounting.chart-of-accounts.index') }}" class="nav-link
                                {{ request()->routeIs('accounting.chart-of-accounts.*') ? 'active' : '' }}">
 
                                 <i class="fas fa-sitemap nav-icon text-primary"></i>
@@ -512,8 +500,7 @@
                         {{-- ACCOUNT GROUPS --}}
                         <li class="nav-item">
 
-                            <a href="{{ route('accounting.account-groups.index') }}"
-                                class="nav-link
+                            <a href="{{ route('accounting.account-groups.index') }}" class="nav-link
                                {{ request()->routeIs('accounting.account-groups.*') ? 'active' : '' }}">
 
                                 <i class="fas fa-layer-group nav-icon text-info"></i>
@@ -530,8 +517,7 @@
                         {{-- LEDGERS --}}
                         <li class="nav-item">
 
-                            <a href="{{ route('accounting.ledgers.index') }}"
-                                class="nav-link
+                            <a href="{{ route('accounting.ledgers.index') }}" class="nav-link
                                {{ request()->routeIs('accounting.ledgers.*') ? 'active' : '' }}">
 
                                 <i class="fas fa-book-open nav-icon text-success"></i>
@@ -548,8 +534,7 @@
                         {{-- SUB LEDGERS --}}
                         <li class="nav-item">
 
-                            <a href="{{ route('accounting.sub-ledgers.index') }}"
-                                class="nav-link
+                            <a href="{{ route('accounting.sub-ledgers.index') }}" class="nav-link
                                {{ request()->routeIs('accounting.sub-ledgers.*') ? 'active' : '' }}">
 
                                 <i class="fas fa-list-ol nav-icon text-warning"></i>
@@ -571,8 +556,7 @@
 
                         <li class="nav-item">
 
-                            <a href="{{ route('accounting.journal-entries.index') }}"
-                                class="nav-link
+                            <a href="{{ route('accounting.journal-entries.index') }}" class="nav-link
                        {{ request()->routeIs('accounting.journal-entries.*') ? 'active' : '' }}">
 
                                 <i class="nav-icon fas fa-book text-warning"></i>
@@ -592,28 +576,28 @@
                 {{-- REPORTS --}}
                 {{-- 13. REPORTS & ANALYTICS --}}
                 @php
-                $salesProfitabilityActive =
-                request()->is('sales-profit-loss*') ||
-                request()->is('reports/invoice-profit-analysis') ||
-                request()->routeIs('reports.item-profit-analysis');
+                    $salesProfitabilityActive =
+                        request()->is('sales-profit-loss*') ||
+                        request()->is('reports/invoice-profit-analysis') ||
+                        request()->routeIs('reports.item-profit-analysis');
 
-                $shipmentOperationalActive =
-                request()->is('shipment-plans*') ||
-                request()->is('packings*') ||
-                request()->is('reports/branch-comparison') ||
-                request()->is('freight-records*');
+                    $shipmentOperationalActive =
+                        request()->is('shipment-plans*') ||
+                        request()->is('packings*') ||
+                        request()->is('reports/branch-comparison') ||
+                        request()->is('freight-records*');
 
-                $financialReportsActive =
-                request()->is('reports/trial-balance*') ||
-                request()->is('reports/balance-sheet*') ||
-                request()->routeIs('reports.profit-loss') ||
-                request()->routeIs('statements.*') ||
-                request()->routeIs('reports.general-ledger');
+                    $financialReportsActive =
+                        request()->is('reports/trial-balance*') ||
+                        request()->is('reports/balance-sheet*') ||
+                        request()->routeIs('reports.profit-loss') ||
+                        request()->routeIs('statements.*') ||
+                        request()->routeIs('reports.general-ledger');
 
-                $reportsActive =
-                $salesProfitabilityActive ||
-                $shipmentOperationalActive ||
-                $financialReportsActive;
+                    $reportsActive =
+                        $salesProfitabilityActive ||
+                        $shipmentOperationalActive ||
+                        $financialReportsActive;
                 @endphp
 
                 <li class="nav-item has-treeview {{ $reportsActive ? 'menu-open' : '' }}">
@@ -631,8 +615,7 @@
                         {{-- 13.1 SALES & PROFITABILITY REPORTS --}}
                         <li class="nav-item has-treeview {{ $salesProfitabilityActive ? 'menu-open' : '' }}">
 
-                            <a href="#"
-                                class="nav-link {{ $salesProfitabilityActive ? 'active' : '' }}">
+                            <a href="#" class="nav-link {{ $salesProfitabilityActive ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-chart-line text-warning"></i>
                                 <p>
                                     Sales & Profitability Reports
@@ -672,8 +655,7 @@
                         {{-- 13.2 SHIPMENT & OPERATIONAL REPORTS --}}
                         <li class="nav-item has-treeview {{ $shipmentOperationalActive ? 'menu-open' : '' }}">
 
-                            <a href="#"
-                                class="nav-link {{ $shipmentOperationalActive ? 'active' : '' }}">
+                            <a href="#" class="nav-link {{ $shipmentOperationalActive ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-shipping-fast text-info"></i>
                                 <p>
                                     Shipment & Operational Reports
@@ -721,8 +703,7 @@
                         {{-- 13.3 FINANCIAL REPORTS --}}
                         <li class="nav-item has-treeview {{ $financialReportsActive ? 'menu-open' : '' }}">
 
-                            <a href="#"
-                                class="nav-link {{ $financialReportsActive ? 'active' : '' }}">
+                            <a href="#" class="nav-link {{ $financialReportsActive ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-calculator text-primary"></i>
                                 <p>
                                     Financial Reports
@@ -782,8 +763,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('categories*') || request()->is('items*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('categories*') || request()->is('items*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-database text-info"></i>
@@ -809,8 +789,7 @@
 
                         <li class="nav-item">
 
-                            <a href="/categories"
-                                class="nav-link {{ request()->is('categories*') ? 'active' : '' }}">
+                            <a href="/categories" class="nav-link {{ request()->is('categories*') ? 'active' : '' }}">
 
                                 <i class="fas fa-tags nav-icon text-warning"></i>
                                 <p>Categories</p>
@@ -821,8 +800,7 @@
 
                         <li class="nav-item">
 
-                            <a href="/items"
-                                class="nav-link {{ request()->is('items*') ? 'active' : '' }}">
+                            <a href="/items" class="nav-link {{ request()->is('items*') ? 'active' : '' }}">
 
                                 <i class="fas fa-box nav-icon text-success"></i>
                                 <p>Items</p>
@@ -838,8 +816,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('categories*') || request()->is('items*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('categories*') || request()->is('items*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-database text-info"></i>
@@ -867,8 +844,7 @@
                 <li class="nav-item has-treeview
                     {{ request()->is('categories*') || request()->is('items*') ? 'menu-open' : '' }}">
 
-                    <a href="#"
-                        class="nav-link
+                    <a href="#" class="nav-link
                        {{ request()->is('categories*') || request()->is('items*') ? 'active' : '' }}">
 
                         <i class="nav-icon fas fa-database text-info"></i>
@@ -882,25 +858,25 @@
 
                     <ul class="nav nav-treeview">
                         @can('roles.manage')
-                        <li class="nav-item">
-                            <a href="{{ route('roles.index') }}"
-                                class="nav-link {{ request()->routeIs('roles.*') ? 'active' : '' }}">
+                            <li class="nav-item">
+                                <a href="{{ route('roles.index') }}"
+                                    class="nav-link {{ request()->routeIs('roles.*') ? 'active' : '' }}">
 
-                                <i class="nav-icon fas fa-user-shield text-warning"></i>
-                                <p>Role Management</p>
-                            </a>
-                        </li>
+                                    <i class="nav-icon fas fa-user-shield text-warning"></i>
+                                    <p>Role Management</p>
+                                </a>
+                            </li>
                         @endcan
 
                         @can('branches.manage')
-                        <li class="nav-item">
-                            <a href="{{ route('branches.index') }}"
-                                class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
+                            <li class="nav-item">
+                                <a href="{{ route('branches.index') }}"
+                                    class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
 
-                                <i class="nav-icon fas fa-building text-info"></i>
-                                <p>Branch Management</p>
-                            </a>
-                        </li>
+                                    <i class="nav-icon fas fa-building text-info"></i>
+                                    <p>Branch Management</p>
+                                </a>
+                            </li>
                         @endcan
 
                         <li class="nav-item">
@@ -922,8 +898,8 @@
                     </ul>
                 </li>
 
-                
-                 <li class="nav-item">
+
+                <li class="nav-item">
                     <a href="{{ route('staff-loans.index') }}"
                         class="nav-link {{ request()->routeIs('staff-loans.*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-money-bill-wave"></i>
@@ -937,6 +913,45 @@
                         <i class="nav-icon fas fa-money-bill-wave"></i>
                         <p>Dummy Invoices</p>
                     </a>
+                </li>
+
+                <li class="nav-item has-treeview
+    {{ request()->routeIs('bank-others.*') ? 'menu-open' : '' }}">
+
+                    <a href="#" class="nav-link
+        {{ request()->routeIs('bank-others.*') ? 'active' : '' }}">
+
+                        <i class="nav-icon fas fa-university"></i>
+                        <p>
+                            Banks & Others
+                            <i class="right fas fa-angle-left"></i>
+                        </p>
+                    </a>
+
+                    <ul class="nav nav-treeview">
+
+                        {{-- Types --}}
+                        <li class="nav-item">
+                            <a href="{{ route('bank-others.index') }}" class="nav-link {{ request()->routeIs('bank-others.index') ||
+    request()->routeIs('bank-others.statement') ||
+    request()->routeIs('bank-others.create-type') ? 'active' : '' }}">
+
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Types</p>
+                            </a>
+                        </li>
+
+                        {{-- Entries --}}
+                        <li class="nav-item">
+                            <a href="{{ route('bank-others.entries') }}" class="nav-link {{ request()->routeIs('bank-others.entries') ||
+    request()->routeIs('bank-others.create-entry') ? 'active' : '' }}">
+
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Entries</p>
+                            </a>
+                        </li>
+
+                    </ul>
                 </li>
 
             </ul>
