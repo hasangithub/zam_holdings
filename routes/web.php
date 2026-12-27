@@ -1,51 +1,50 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
-use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccountGroupController;
+use App\Http\Controllers\BankOtherController;
+use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CashbookController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChartOfAccountController;
+use App\Http\Controllers\ConsignorController;
+use App\Http\Controllers\CostController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DummyInvoiceController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
-use App\Http\Controllers\FreightRecordController;
-use App\Http\Controllers\ItemController;
-use App\Http\Controllers\LandingCostController;
-use App\Http\Controllers\PackingController;
-use App\Http\Controllers\PackingUsageController;
-use App\Http\Controllers\PosController;
-use App\Http\Controllers\PurchaseController;
-use App\Http\Controllers\SaleController;
-use App\Http\Controllers\SupplierController;
-use App\Http\Controllers\PurchasePaymentController;
-use App\Http\Controllers\SalesPaymentController;
-use App\Http\Controllers\StockController;
-use App\Http\Controllers\PurchaseInventoryController;
-use App\Http\Controllers\ShipmentPlanController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\ChartOfAccountController;
-use App\Http\Controllers\AccountGroupController;
 use App\Http\Controllers\FixedAssetController;
 use App\Http\Controllers\FreightController;
+use App\Http\Controllers\FreightRecordController;
 use App\Http\Controllers\FreightServiceController;
-use App\Http\Controllers\LedgerController;
-use App\Http\Controllers\SubLedgerController;
-use App\Http\Controllers\SalesProfitLossController;
-use App\Http\Controllers\CashbookController;
-use App\Http\Controllers\SalaryAdvanceController;
 use App\Http\Controllers\GeneralLedgerController;
-use App\Http\Controllers\BranchController;
-use App\Http\Controllers\ConsignorController;
-use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\InvoiceCompanyProfileController;
+use App\Http\Controllers\ItemController;
+use App\Http\Controllers\LandingCostController;
+use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\PackingController;
+use App\Http\Controllers\PackingUsageController;
 use App\Http\Controllers\PaymentEntryController;
-use App\Http\Controllers\CostController;
+use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchaseInventoryController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SalaryAdvanceController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SalesProfitLossController;
+use App\Http\Controllers\ShipmentPlanController;
 use App\Http\Controllers\StaffLoanController;
 use App\Http\Controllers\StaffLoanRepaymentController;
-use App\Http\Controllers\DummyInvoiceController;
+use App\Http\Controllers\StockController;
+use App\Http\Controllers\SubLedgerController;
 use App\Http\Controllers\SupplierAdvanceController;
-use App\Http\Controllers\BankOtherController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+
 // Route::get('/', function () {
 //     return view('welcome');
 // });
@@ -60,10 +59,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
 
 Route::middleware(['auth'])->group(function () {
-
 
     Route::resource('employees', EmployeeController::class)->except(['show']);
     Route::put(
@@ -105,8 +103,6 @@ Route::middleware(['auth'])->group(function () {
         [ItemController::class, 'updateParent']
     )->name('items.parent.update');
 
-
-
     Route::resource('salary-advances', SalaryAdvanceController::class);
 
     Route::get('salary-advances/{salaryAdvance}/return', [SalaryAdvanceController::class, 'returnForm'])
@@ -114,8 +110,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('salary-advances/{salaryAdvance}/return', [SalaryAdvanceController::class, 'storeReturn'])
         ->name('salary-advances.store-return');
-
-
 
     Route::get('reports/general-ledger', [GeneralLedgerController::class, 'index'])
         ->name('reports.general-ledger');
@@ -125,9 +119,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reports/trial-balance', [ReportController::class, 'trialBalance'])->name('reports.trial_balance');
     Route::get('/reports/balance-sheet', [ReportController::class, 'balanceSheet'])->name('reports.balance-sheet');
 
-    Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('categories', CategoryController::class);
     Route::resource('items', ItemController::class);
+    Route::get('/items/{item}/purchase-history',[PurchaseController::class, 'purchaseHistory'])->name('items.purchase-history');
     Route::resource('purchases', PurchaseController::class);
     Route::post(
         '/purchases/{purchase}/amendment',
@@ -155,37 +150,35 @@ Route::middleware(['auth'])->group(function () {
         [SaleController::class, 'storeAmendment']
     )->name('customers.amendments.store');
 
-Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
+    Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
 
-    Route::get('/', [DummyInvoiceController::class, 'index'])
-        ->name('index');
+        Route::get('/', [DummyInvoiceController::class, 'index'])
+            ->name('index');
 
-    Route::get('/sales/create', [DummyInvoiceController::class, 'createSales'])
-        ->name('sales.create');
+        Route::get('/sales/create', [DummyInvoiceController::class, 'createSales'])
+            ->name('sales.create');
 
-    Route::get('/purchases/create', [DummyInvoiceController::class, 'createPurchase'])
-        ->name('purchases.create');
+        Route::get('/purchases/create', [DummyInvoiceController::class, 'createPurchase'])
+            ->name('purchases.create');
 
-    Route::get('/sales/{id}', [DummyInvoiceController::class, 'getSale'])
-        ->name('get-sale');
+        Route::get('/sales/{id}', [DummyInvoiceController::class, 'getSale'])
+            ->name('get-sale');
 
-    Route::get('/purchases/{id}', [DummyInvoiceController::class, 'getPurchase'])
-        ->name('get-purchase');
+        Route::get('/purchases/{id}', [DummyInvoiceController::class, 'getPurchase'])
+            ->name('get-purchase');
 
-    Route::post('/', [DummyInvoiceController::class, 'store'])
-        ->name('store');
+        Route::post('/', [DummyInvoiceController::class, 'store'])
+            ->name('store');
 
-    Route::get('/{dummyInvoice}/edit', [DummyInvoiceController::class, 'edit'])
-        ->name('edit');
+        Route::get('/{dummyInvoice}/edit', [DummyInvoiceController::class, 'edit'])
+            ->name('edit');
 
-    Route::put('/{dummyInvoice}', [DummyInvoiceController::class, 'update'])
-        ->name('update');
+        Route::put('/{dummyInvoice}', [DummyInvoiceController::class, 'update'])
+            ->name('update');
 
-    Route::delete('/{dummyInvoice}', [DummyInvoiceController::class, 'destroy'])
-        ->name('destroy');
-});
-
-
+        Route::delete('/{dummyInvoice}', [DummyInvoiceController::class, 'destroy'])
+            ->name('destroy');
+    });
 
     Route::resource('staff-loans', StaffLoanController::class)
         ->names('staff-loans');
@@ -248,7 +241,7 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
         'storeOpeningBalance',
     ])->name('fixed-assets.opening-balance');
     Route::get('/purchases/{purchase}/invoice', [PurchaseController::class, 'invoice'])->name('purchases.invoice');
-    Route::get('/purchases/{purchase}/invoice/pdf',  [PurchaseController::class, 'invoicePdf'])->name('purchases.invoice.pdf');
+    Route::get('/purchases/{purchase}/invoice/pdf', [PurchaseController::class, 'invoicePdf'])->name('purchases.invoice.pdf');
     Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
     Route::get('/sales/{id}/invoice-pdf', [SaleController::class, 'invoicePdf'])->name('sales.invoice.pdf');
     Route::get(
@@ -292,7 +285,7 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
 
     Route::post('/employees/{employee}/opening-balance', [
         EmployeeController::class,
-        'storeOpeningBalance'
+        'storeOpeningBalance',
     ])->name('employees.opening-balance');
 
     Route::prefix('pos')->group(function () {
@@ -300,9 +293,6 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
         Route::get('/local', [PosController::class, 'local'])->name('pos.local');
         Route::get('/export', [PosController::class, 'export'])->name('pos.export');
     });
-
-
-
 
     Route::prefix('costs')->name('costs.')->controller(CostController::class)->group(function () {
 
@@ -339,7 +329,6 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
             ->name('payments.store');
     });
 
-
     Route::resource('shipment-plans', ShipmentPlanController::class);
     Route::get('/shipment-plans/{id}/pdf', [ShipmentPlanController::class, 'pdf'])
         ->name('shipment-plans.pdf');
@@ -370,35 +359,33 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
             ->name('reports.branch-comparison.generate');
     });
 
-
-
     Route::prefix('sales-profit-loss')
         ->name('sales-profit-loss.')
         ->group(function () {
 
             Route::get('/', [
                 SalesProfitLossController::class,
-                'index'
+                'index',
             ])->name('index');
 
             Route::get('/create', [
                 SalesProfitLossController::class,
-                'create'
+                'create',
             ])->name('create');
 
             Route::post('/', [
                 SalesProfitLossController::class,
-                'store'
+                'store',
             ])->name('store');
 
             Route::get('/{sale}/edit', [
                 SalesProfitLossController::class,
-                'edit'
+                'edit',
             ])->name('edit');
 
             Route::put('/{salesProfitLoss}', [
                 SalesProfitLossController::class,
-                'update'
+                'update',
             ])->name('update');
 
             Route::get(
@@ -416,18 +403,13 @@ Route::prefix('dummy-invoices')->name('dummy-invoices.')->group(function () {
     Route::post('/payment-entries', [PaymentEntryController::class, 'store'])
         ->name('payment-entries.store');
 
-    
+    Route::get('/supplier-advances',
+        [SupplierAdvanceController::class, 'index']
+    )->name('supplier-advances.index');
 
-
-Route::get('/supplier-advances',
-    [SupplierAdvanceController::class, 'index']
-)->name('supplier-advances.index');
-
-Route::post('/supplier-advances',
-    [SupplierAdvanceController::class, 'store']
-)->name('supplier-advances.store');
-
-
+    Route::post('/supplier-advances',
+        [SupplierAdvanceController::class, 'store']
+    )->name('supplier-advances.store');
 
     Route::resource('freight-records', FreightRecordController::class);
     Route::get('/freight-records/{id}/pdf', [FreightRecordController::class, 'pdf'])
@@ -474,14 +456,13 @@ Route::post('/supplier-advances',
 
     Route::get('/freights/{id}/edit-data', [
         FreightController::class,
-        'editData'
+        'editData',
     ])->name('freights.edit-data');
 
     Route::put('/freight-services/{serviceId}/invoices/{freightId}', [
         FreightController::class,
-        'updateInvoice'
+        'updateInvoice',
     ])->name('freight-services.invoice.update');
-
 
     Route::get('/freight-expenses/{id}/statement-service', [FreightController::class, 'statementService'])->name('freight-services.statement');
 
@@ -494,8 +475,6 @@ Route::post('/supplier-advances',
         [FreightController::class, 'updateServicePayment']
     )->name('freight-services.payment.update');
 });
-
-
 
 Route::prefix('bank-others')
     ->name('bank-others.')
@@ -543,7 +522,6 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
         [ChartOfAccountController::class, 'index']
     )->name('chart-of-accounts.index');
 
-
     /*
     |--------------------------------------------------------------------------
     | Account Groups
@@ -554,7 +532,6 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
         'account-groups',
         AccountGroupController::class
     )->except(['show']);
-
 
     /*
     |--------------------------------------------------------------------------
@@ -567,7 +544,6 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
         LedgerController::class
     )->except(['show']);
 
-
     /*
     |--------------------------------------------------------------------------
     | Sub Ledgers
@@ -578,7 +554,6 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
         'sub-ledgers',
         SubLedgerController::class
     )->except(['show']);
-
 
     /*
     |--------------------------------------------------------------------------
@@ -610,7 +585,6 @@ Route::middleware(['auth'])
             'journal-entries',
             JournalEntryController::class
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -657,47 +631,45 @@ Route::middleware(['auth', 'head.office'])
 
         Route::post('/{branch}/toggle-status', [
             BranchController::class,
-            'toggleStatus'
+            'toggleStatus',
         ])->name('toggle-status');
-
 
         // Branch users
         Route::get('/{branch}/users', [
             BranchController::class,
-            'users'
+            'users',
         ])->name('users');
 
         Route::get('/{branch}/users/create', [
             BranchController::class,
-            'createUser'
+            'createUser',
         ])->name('users.create');
 
         Route::post('/{branch}/users', [
             BranchController::class,
-            'storeUser'
+            'storeUser',
         ])->name('users.store');
 
         Route::get('/{branch}/users/{user}/edit', [
             BranchController::class,
-            'editUser'
+            'editUser',
         ])->name('users.edit');
 
         Route::put('/{branch}/users/{user}', [
             BranchController::class,
-            'updateUser'
+            'updateUser',
         ])->name('users.update');
 
         Route::post('/{branch}/users/{user}/toggle-status', [
             BranchController::class,
-            'toggleUserStatus'
+            'toggleUserStatus',
         ])->name('users.toggle-status');
 
         Route::delete('/{branch}/users/{user}', [
             BranchController::class,
-            'destroyUser'
+            'destroyUser',
         ])->name('users.destroy');
     });
-
 
 Route::middleware(['auth', 'permission:roles.manage'])
     ->prefix('roles')
@@ -714,7 +686,6 @@ Route::middleware(['auth', 'permission:roles.manage'])
 
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementOfAccountController;
-use App\Models\StatementOfAccount;
 
 Route::middleware(['auth'])
     ->prefix('settings')
@@ -746,8 +717,6 @@ Route::middleware(['auth', 'permission:accounting.chart-of-accounts'])
             ->name('subledgers');
     });
 
-
-
 Route::middleware(['auth'])
     ->prefix('statements')
     ->name('statements.')
@@ -769,16 +738,14 @@ Route::middleware(['auth'])
         Route::get('/{statement}', 'show')->name('show');
     });
 
-
 use App\Http\Controllers\ProfitLossController;
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/reports/profit-loss', [
         ProfitLossController::class,
-        'index'
+        'index',
     ])->name('reports.profit-loss');
 });
-
 
 Route::get('/test/clear-erp-data', function () {
 

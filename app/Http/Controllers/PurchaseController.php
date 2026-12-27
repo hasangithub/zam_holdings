@@ -990,4 +990,25 @@ class PurchaseController extends Controller
 
         return 'ZAM/P/' . $year . '/' . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
+
+    public function purchaseHistory(Item $item)
+    {
+        $branchId = auth()->user()->branch_id;
+
+        $history = PurchaseItem::with([
+            'purchase.supplier'
+        ])
+            ->where('item_id', $item->id)
+            ->whereHas('purchase', function ($query) use ($branchId) {
+                $query->where('branch_id', $branchId);
+            })
+            ->whereHas('purchase', function ($query) {
+                $query->where('status', '!=', 'draft');
+            })
+            ->latest('id')
+            ->take(10)
+            ->get();
+
+        return response()->json($history);
+    }
 }
