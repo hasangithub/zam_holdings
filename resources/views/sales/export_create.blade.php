@@ -437,7 +437,56 @@
 </div>
 
 
+<div class="modal fade" id="priceCalculatorModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-sm" role="document">
+        <div class="modal-content">
 
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title">
+                    <i class="fas fa-calculator mr-1"></i>
+                    Price Calculator
+                </h5>
+
+                <button type="button" class="close text-white"
+                    data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <label>Calculation</label>
+
+                <input type="text"
+                    id="calculatorExpression"
+                    class="form-control text-right font-weight-bold"
+                    placeholder="Example: 10 + 5"
+                    autocomplete="off">
+
+                <div class="text-muted small mt-2">
+                    Use +, -, *, / and parentheses.
+                </div>
+
+                <div class="mt-3">
+                    <label>Calculated Price (USD)</label>
+                    <input type="text"
+                        id="calculatorResult"
+                        class="form-control text-right font-weight-bold"
+                        readonly>
+                </div>
+
+               <div class="mt-3">
+    <button type="button"
+        class="btn btn-success btn-block"
+        id="applyCalculatedPrice">
+        <i class="fas fa-check mr-1"></i> Insert Amount
+    </button>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 
@@ -449,6 +498,88 @@
 <script>
 
 document.addEventListener('DOMContentLoaded', function() {
+    let activePriceInput = null;
+
+document.addEventListener('click', function(event) {
+
+    const button = event.target.closest('.open-price-calculator');
+
+    if (!button) return;
+
+    const row = button.closest('tr');
+
+    activePriceInput = row.querySelector('.price-input');
+
+    const currentPrice = activePriceInput.value || '';
+
+    document.getElementById('calculatorExpression').value = currentPrice;
+    document.getElementById('calculatorResult').value = '';
+
+    $('#priceCalculatorModal').modal('show');
+
+    setTimeout(function() {
+        document.getElementById('calculatorExpression').focus();
+    }, 300);
+});
+
+
+const calculatorExpression = document.getElementById('calculatorExpression');
+const calculatorResult = document.getElementById('calculatorResult');
+
+calculatorExpression.addEventListener('input', function() {
+
+    const expression = this.value.trim();
+
+    if (!expression) {
+        calculatorResult.value = '';
+        return;
+    }
+
+    if (!/^[0-9+\-*/().\s]+$/.test(expression)) {
+        calculatorResult.value = '';
+        return;
+    }
+
+    try {
+        const result = Function('"use strict"; return (' + expression + ')')();
+
+        calculatorResult.value =
+            Number.isFinite(result) && result >= 0
+                ? result.toFixed(2)
+                : '';
+
+    } catch (error) {
+        calculatorResult.value = '';
+    }
+});
+
+
+document.getElementById('applyCalculatedPrice').addEventListener('click', function() {
+
+    if (!activePriceInput) return;
+
+    const result = document.getElementById('calculatorResult').value;
+
+    if (result === '' || !Number.isFinite(Number(result))) {
+        alert('Please enter a valid calculation.');
+        return;
+    }
+
+    // Insert into the exact price field that opened the calculator.
+    activePriceInput.value = Number(result).toFixed(2);
+
+    // Trigger live calculations or other listeners.
+    activePriceInput.dispatchEvent(new Event('input', {
+        bubbles: true
+    }));
+
+    activePriceInput.dispatchEvent(new Event('change', {
+        bubbles: true
+    }));
+
+    $('#priceCalculatorModal').modal('hide');
+
+});
     const step1 = document.getElementById('wizardStep1');
     const step2 = document.getElementById('wizardStep2');
     const form = document.getElementById('exportSaleForm');
@@ -578,21 +709,31 @@ document.addEventListener('DOMContentLoaded', function() {
                     min="0.001"
                     step="0.001"
                     max="${item.stock}"
-                    value=""
+                    value="${Number(item.stock).toFixed(3)}"
                     required
                     placeholder="Enter quantity">
             </td>
 
             <td>
-                <input type="number"
-                    name="items[${rowIndex}][sale_price_foreign]"
-                    class="form-control form-control-sm price-input"
-                    min="0"
-                    step="0.01"
-                    value=""
-                    required
-                    placeholder="Enter USD price">
-            </td>
+    <div class="input-group input-group-sm">
+        <input type="number"
+            name="items[${rowIndex}][sale_price_foreign]"
+            class="form-control price-input"
+            min="0"
+            step="0.01"
+            value=""
+            required
+            placeholder="Enter USD price">
+
+        <div class="input-group-append">
+            <button type="button"
+                class="btn btn-outline-secondary open-price-calculator"
+                title="Open price calculator">
+                <i class="fas fa-calculator"></i>
+            </button>
+        </div>
+    </div>
+</td>
 
             <td class="text-center">
                 <button type="button" class="btn btn-danger btn-sm removeRow">
