@@ -19,7 +19,7 @@ class CustomerController extends Controller
 {
     // Local customers
     public function local()
-    {
+    {  
         $customers = Customer::where('branch_id', auth()->user()->branch_id)
             ->where('customer_type', 'local')
             ->latest()
@@ -109,7 +109,7 @@ class CustomerController extends Controller
         return back();
     }
 
-    public function statement(Request $request, $id)
+    public function statement(Request $request, int $id)
     {
         $customer = Customer::findOrFail($id);
 

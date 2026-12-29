@@ -25,6 +25,7 @@ class JournalEntryController extends Controller
     public function index()
     {
         $journalEntries = JournalEntry::with('branch')
+            ->where('branch_id', auth()->user()->branch_id)
             ->withCount('details')
             ->orderByDesc('id')
             ->get();
