@@ -20,7 +20,7 @@ class ImportItems extends Command
     {
 
 
-        $file = public_path('imports/items.xlsx');
+        $file = public_path('imports/itemsnew.xlsx');
 
 
         if(!file_exists($file))

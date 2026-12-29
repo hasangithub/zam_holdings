@@ -22,12 +22,13 @@ class ItemsImport implements ToCollection
 
             $colA = trim($row[0] ?? '');
             $colB = trim($row[1] ?? '');
+            $colC = trim($row[2] ?? '');
 
 
 
             // skip empty rows
 
-            if (!$colA && !$colB) {
+            if (!$colA && !$colB && !$colC) {
                 continue;
             }
 
@@ -46,7 +47,7 @@ class ItemsImport implements ToCollection
                 $currentCategory = Category::firstOrCreate(
 
                     [
-                        'name' => $colB
+                        'name' => $colC
                     ],
                 );
 
@@ -71,14 +72,14 @@ class ItemsImport implements ToCollection
                 Item::firstOrCreate(
 
                     [
-                        'item_code'=>$colA
+                        'item_code'=>$colA.'-'.$colB
                     ],
 
                     [
 
                         'category_id'=>$currentCategory->id,
 
-                        'name'=>$colB,
+                        'name'=>$colC,
 
                         ///'unit'=>'KG',
 
