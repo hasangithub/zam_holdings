@@ -252,6 +252,56 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="saleCalculatorModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-sm" role="document">
+            <div class="modal-content">
+
+                <div class="modal-header bg-primary">
+                    <h5 class="modal-title text-white">
+                        <i class="fas fa-calculator mr-1"></i>
+                        Sale Price Calculator
+                    </h5>
+
+                    <button type="button" class="close text-white" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    <label>Enter calculation</label>
+
+                    <input type="text" id="saleCalculatorInput" class="form-control" placeholder="100 + 25"
+                        autocomplete="off">
+
+                    <div class="mt-3">
+                        <label>Calculated Amount</label>
+
+                        <input type="text" id="saleCalculatorResult" class="form-control" value="0.00" readonly>
+                    </div>
+
+                    <small class="text-muted d-block mt-2">
+                        Supported: +, -, *, / and brackets.
+                    </small>
+
+                    <div id="saleCalculatorError" class="text-danger small mt-2"></div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="button" class="btn btn-success btn-sm" id="useSaleCalculator">
+                        <i class="fas fa-check mr-1"></i>
+                        Insert Price
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -475,27 +525,47 @@
                         qtyInput.placeholder = 'Quantity';
                         qtyInput.value = previous.qty !== undefined && previous.qty !== '' ?
                             previous.qty :
-                            defaultQtyInput;
+                            item.stock.toFixed(3);
                         qtyInput.setAttribute('aria-label', 'Quantity');
 
                         qtyCell.appendChild(qtyInput);
 
                         const priceCell = document.createElement('td');
+
+                        const priceGroup = document.createElement('div');
+                        priceGroup.className = 'input-group input-group-sm';
+
                         const priceInput = document.createElement('input');
 
                         priceInput.type = 'number';
                         priceInput.name = 'items[' + index + '][sale_price]';
-                        priceInput.className = 'form-control form-control-sm price-input';
+                        priceInput.className = 'form-control price-input';
                         priceInput.step = '0.01';
                         priceInput.min = '0';
                         priceInput.required = true;
                         priceInput.placeholder = 'Sale price';
+
                         priceInput.value = previous.salePrice !== undefined && previous.salePrice !== '' ?
                             previous.salePrice :
                             defaultPriceInput;
+
                         priceInput.setAttribute('aria-label', 'Sale price');
 
-                        priceCell.appendChild(priceInput);
+                        const calculatorButton = document.createElement('div');
+                        calculatorButton.className = 'input-group-append';
+
+                        const calculatorIcon = document.createElement('button');
+                        calculatorIcon.type = 'button';
+                        calculatorIcon.className = 'btn btn-outline-primary sale-calculator-btn';
+                        calculatorIcon.title = 'Open calculator';
+                        calculatorIcon.innerHTML = '<i class="fas fa-calculator"></i>';
+
+                        calculatorButton.appendChild(calculatorIcon);
+
+                        priceGroup.appendChild(priceInput);
+                        priceGroup.appendChild(calculatorButton);
+
+                        priceCell.appendChild(priceGroup);
 
                         const amountCell = document.createElement('td');
                         amountCell.className = 'text-right font-weight-bold amount-cell';
@@ -527,6 +597,197 @@
                     noItemsMessage.style.display = selectedItems.length === 0 ? 'block' : 'none';
 
                     calculateTotal();
+
+                    // ========================================
+                    // SALE PRICE CALCULATOR
+                    // ========================================
+
+                    let activePriceInput = null;
+
+                    const calculatorModal = $('#saleCalculatorModal');
+
+                    const calculatorInput = document.getElementById('saleCalculatorInput');
+                    const calculatorResult = document.getElementById('saleCalculatorResult');
+                    const calculatorError = document.getElementById('saleCalculatorError');
+
+                    // Open calculator for the selected item's price field
+                    itemsBody.addEventListener('click', function (event) {
+
+                        const button = event.target.closest('.sale-calculator-btn');
+
+                        if (!button) {
+                            return;
+                        }
+
+                        const row = button.closest('tr');
+
+                        activePriceInput = row.querySelector('.price-input');
+
+                        calculatorInput.value = activePriceInput.value || '';
+                        calculatorResult.value = '0.00';
+                        calculatorError.textContent = '';
+
+                        calculatorModal.modal('show');
+
+                        setTimeout(function () {
+                            calculatorInput.focus();
+                        }, 300);
+
+                    });
+
+                    // Safe arithmetic evaluator - does not use eval()
+                    function evaluateSaleExpression(expression) {
+
+                        const tokens = expression.match(
+                            /\d+(?:\.\d+)?|[()+*/-]/g
+                        );
+
+                        if (!tokens || tokens.join('') !== expression.replace(/\s+/g, '')) {
+                            throw new Error('Invalid calculation');
+                        }
+
+                        let position = 0;
+
+                        function parseExpression() {
+
+                            let value = parseTerm();
+
+                            while (tokens[position] === '+' || tokens[position] === '-') {
+
+                                const operator = tokens[position++];
+
+                                const right = parseTerm();
+
+                                value = operator === '+' ? value + right : value - right;
+                            }
+
+                            return value;
+                        }
+
+                        function parseTerm() {
+
+                            let value = parseFactor();
+
+                            while (tokens[position] === '*' || tokens[position] === '/') {
+
+                                const operator = tokens[position++];
+
+                                const right = parseFactor();
+
+                                if (operator === '/' && right === 0) {
+                                    throw new Error('Cannot divide by zero');
+                                }
+
+                                value = operator === '*' ? value * right : value / right;
+                            }
+
+                            return value;
+                        }
+
+                        function parseFactor() {
+
+                            const token = tokens[position];
+
+                            if (token === '+' || token === '-') {
+
+                                position++;
+
+                                const value = parseFactor();
+
+                                return token === '-' ? -value : value;
+                            }
+
+                            if (token === '(') {
+
+                                position++;
+
+                                const value = parseExpression();
+
+                                if (tokens[position] !== ')') {
+                                    throw new Error('Missing closing bracket');
+                                }
+
+                                position++;
+
+                                return value;
+                            }
+
+                            if (token && /^\d+(?:\.\d+)?$/.test(token)) {
+
+                                position++;
+
+                                return Number(token);
+                            }
+
+                            throw new Error('Invalid calculation');
+                        }
+
+                        const result = parseExpression();
+
+                        if (position !== tokens.length || !Number.isFinite(result)) {
+                            throw new Error('Invalid calculation');
+                        }
+
+                        return result;
+                    }
+
+                    // Calculate whenever expression changes
+                    calculatorInput.addEventListener('input', function () {
+
+                        calculatorError.textContent = '';
+
+                        try {
+
+                            const expression = calculatorInput.value.trim();
+
+                            if (!expression) {
+                                calculatorResult.value = '0.00';
+                                return;
+                            }
+
+                            const result = evaluateSaleExpression(expression);
+
+                            calculatorResult.value = result.toFixed(2);
+
+                        } catch (error) {
+
+                            calculatorResult.value = '0.00';
+
+                            calculatorError.textContent = error.message;
+                        }
+
+                    });
+
+                    // Insert calculated amount into the correct item's price field
+                    document.getElementById('useSaleCalculator').addEventListener('click', function () {
+
+                        try {
+
+                            const result = evaluateSaleExpression(calculatorInput.value);
+
+                            if (!Number.isFinite(result) || result < 0) {
+                                throw new Error('Price cannot be negative');
+                            }
+
+                            if (!activePriceInput) {
+                                return;
+                            }
+
+                            activePriceInput.value = result.toFixed(2);
+
+                            // Update amount and grand total
+                            calculateTotal();
+
+                            calculatorModal.modal('hide');
+
+                            activePriceInput.focus();
+
+                        } catch (error) {
+
+                            calculatorError.textContent = error.message;
+                        }
+
+                    });
                 }
 
                 function calculateTotal() {
