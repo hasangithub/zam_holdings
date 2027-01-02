@@ -59,6 +59,9 @@ class SalesProfitLossController extends Controller
         $sale = null;
 
         $sales = Sale::with('customer')->where('branch_id', auth()->user()->branch_id)
+              ->whereHas('customer', function ($q) {
+                $q->where('customer_type', 'local');
+            })
             ->latest('id')
             ->get();
 
