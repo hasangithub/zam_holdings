@@ -17,7 +17,7 @@ class PackingController extends Controller
 {
     public function index()
     {
-        $shipmentPlans  = Packing::latest()->paginate(20);
+        $shipmentPlans = Packing::latest()->paginate(20);
 
         return view('packings.index', compact('shipmentPlans'));
     }
@@ -33,7 +33,6 @@ class PackingController extends Controller
 
     public function storeOld(Request $request)
     {
-
 
         if ($request->step == 1) {
 
@@ -71,7 +70,6 @@ class PackingController extends Controller
             ));
         }
 
-
         DB::transaction(function () use ($request) {
 
             $packing = Packing::create([
@@ -85,7 +83,7 @@ class PackingController extends Controller
 
                 $customerTotal = 0;
 
-                if (!empty($item['customers'])) {
+                if (! empty($item['customers'])) {
                     foreach ($item['customers'] as $customer) {
                         $customerTotal += (float) ($customer['packed_weight'] ?? 0);
                     }
@@ -93,7 +91,7 @@ class PackingController extends Controller
 
                 $reject = (float) ($item['reject'] ?? 0);
                 $market = (float) ($item['market'] ?? 0);
-                $stock  = (float) ($item['stock'] ?? 0);
+                $stock = (float) ($item['stock'] ?? 0);
 
                 $allocated = $customerTotal + $reject + $market + $stock;
 
@@ -102,21 +100,21 @@ class PackingController extends Controller
                     ->sum('remaining_qty');
 
                 if ($allocated > $availableWeight) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'items' => ["Allocated quantity exceeds available stock for item ID {$item['item_id']}."]
+                    throw ValidationException::withMessages([
+                        'items' => ["Allocated quantity exceeds available stock for item ID {$item['item_id']}."],
                     ]);
                 }
 
                 $packingItem = PackingItem::create([
                     'packing_id' => $packing->id,
-                    'item_id'    => $item['item_id'],
-                    'stock'      => $stock,
-                    'reject'     => $reject,
-                    'market'     => $market,
+                    'item_id' => $item['item_id'],
+                    'stock' => $stock,
+                    'reject' => $reject,
+                    'market' => $market,
                     'actual_weight' => $item['actual_weight'] ?? 0,
                 ]);
 
-                if (!empty($item['customers'])) {
+                if (! empty($item['customers'])) {
                     foreach ($item['customers'] as $customerId => $customer) {
 
                         $weight = (float) ($customer['packed_weight'] ?? 0);
@@ -127,8 +125,8 @@ class PackingController extends Controller
 
                         PackingItemCustomer::create([
                             'packing_item_id' => $packingItem->id,
-                            'customer_id'     => $customerId,
-                            'packed_weight'   => $weight,
+                            'customer_id' => $customerId,
+                            'packed_weight' => $weight,
                         ]);
                     }
                 }
@@ -140,11 +138,10 @@ class PackingController extends Controller
             ->with('success', 'Shipment Plan Created');
     }
 
-
     public function create()
     {
         $branchId = null;
-        $items = Item::whereHas('branchStocks', function ($query) use ($branchId) {
+        $items = Item::whereHas('branchStocks', function ($query) {
             $query->where('qty', '>', 0);
         })
             ->orderBy('item_code')
@@ -215,7 +212,6 @@ class PackingController extends Controller
             ->with('success', 'Packing Created Successfully');
     }
 
-
     private function savePacking(Request $request, $packing = null)
     {
         $request->validate([
@@ -239,7 +235,7 @@ class PackingController extends Controller
 
         DB::transaction(function () use ($request, $packing) {
 
-            if (!$packing) {
+            if (! $packing) {
                 $packing = Packing::create([
                     'packing_no' => $this->generatePlanNo(),
                     'packing_date' => $request->shipment_date,
@@ -283,7 +279,6 @@ class PackingController extends Controller
 
                 $allocated = $customerTotal + $reject + $market + $stock;
 
-
                 $packingItem = PackingItem::create([
                     'packing_id' => $packing->id,
                     'item_id' => $itemId,
@@ -301,7 +296,7 @@ class PackingController extends Controller
                         continue;
                     }
 
-                    $customerId = !empty($customer['customer_id'])
+                    $customerId = ! empty($customer['customer_id'])
                         ? $customer['customer_id']
                         : null;
 
@@ -309,11 +304,11 @@ class PackingController extends Controller
                         $customer['custom_customer_name'] ?? ''
                     );
 
-                    if (!$customerId && $customName === '') {
+                    if (! $customerId && $customName === '') {
                         throw ValidationException::withMessages([
                             'items' => [
-                                'Please enter a customer name for custom customer allocations.'
-                            ]
+                                'Please enter a customer name for custom customer allocations.',
+                            ],
                         ]);
                     }
 
@@ -328,20 +323,19 @@ class PackingController extends Controller
         });
     }
 
-
     public function show($id)
     {
         $packing = Packing::with([
             'items.item.category',
-            'items.customers.customer'
+            'items.customers.customer',
         ])->findOrFail($id);
 
         $customers = Customer::orderBy('name')->get();
 
         $customCustomers = $packing->items
-            ->flatMap(fn($item) => $item->customers->pluck('custom_customer_name'))
+            ->flatMap(fn ($item) => $item->customers->pluck('custom_customer_name'))
             ->filter()
-            ->map(fn($name) => trim($name))
+            ->map(fn ($name) => trim($name))
             ->unique()
             ->values();
 
@@ -352,14 +346,13 @@ class PackingController extends Controller
         ));
     }
 
-
     private function generatePlanNo()
     {
         $last = Packing::latest('id')->first();
 
         $number = $last ? $last->id + 1 : 1;
 
-        return 'SW-' . str_pad(
+        return 'SW-'.str_pad(
             $number,
             5,
             '0',
@@ -368,21 +361,21 @@ class PackingController extends Controller
     }
 
     public function pdf($id)
-{
-    $packing = Packing::with([
-        'items.item.category',
-        'items.customers.customer'
-    ])->findOrFail($id);
+    {
+        $packing = Packing::with([
+            'items.item.category',
+            'items.customers.customer',
+        ])->findOrFail($id);
 
-    $customers = Customer::orderBy('name')->get();
+        $customers = Customer::orderBy('name')->get();
 
-    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
-        'packings.pdf',
-        compact('packing', 'customers')
-    );
+        $pdf = Pdf::loadView(
+            'packings.pdf',
+            compact('packing', 'customers')
+        );
 
-    $pdf->setPaper('a4', 'landscape');
+        $pdf->setPaper('a4', 'landscape');
 
-    return $pdf->stream('packing-' . $packing->packing_no . '.pdf');
-}
+        return $pdf->stream('packing-'.$packing->packing_no.'.pdf');
+    }
 }
