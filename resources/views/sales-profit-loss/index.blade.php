@@ -135,7 +135,7 @@
 
                             <td>
 
-                                {{ $sale->invoice_no }}
+                                {{ $sale->invoice_id }}
 
                             </td>
 
@@ -176,8 +176,7 @@
 
                                     {{
                                         number_format(
-                                            $sale->profitLoss
-                                                ->total_cost,
+                                            $sale->profitLoss->total_cost,
                                             2
                                         )
                                     }}

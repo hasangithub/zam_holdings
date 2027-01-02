@@ -15,11 +15,10 @@ class SalesProfitLossController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Sale::with([
-            'customer',
-            'profitLoss',
-        ]);
-
+        $query = Sale::with(['customer', 'profitLoss'])
+            ->whereHas('customer', function ($q) {
+                $q->where('customer_type', 'local');
+            });
         $query->where('branch_id', auth()->user()->branch_id);
 
         if ($request->filled('search')) {
