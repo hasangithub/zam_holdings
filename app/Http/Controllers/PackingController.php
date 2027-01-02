@@ -143,7 +143,7 @@ class PackingController extends Controller
 
     public function create()
     {
-        $branchId = null;
+        $branchId = (int) auth()->user()->branch_id;
         $items = Item::whereHas('branchStocks', function ($query) use ($branchId) {
             $query->where('qty', '>', 0);
         })
