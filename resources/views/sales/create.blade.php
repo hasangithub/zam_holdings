@@ -71,6 +71,7 @@
                     <div class="form-group mb-3">
                         <label for="itemPicker">Select Items <span class="text-danger">*</span></label>
                         <select id="itemPicker" class="form-control" multiple placeholder="Search and select items...">
+                            
                             @foreach($stocks as $s)
                                 <option value="{{ $s->item_id }}" data-item-name="{{ $s->item_name }}"
                                     data-cost="{{ $s->average_cost }}" data-stock="{{ $s->total_qty }}"
