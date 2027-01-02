@@ -15,10 +15,7 @@
         z-index: 99999 !important;
     }
 
-    .card,
-    .card-body {
-        overflow: visible !important;
-    }
+   
 
     .wizard-step {
         display: none;
@@ -388,12 +385,29 @@
                 // Remembers qty and price per item, across Back/Next and Remove
                 const itemValues = new Map();
 
+                // 1. Sort the original options before TomSelect reads them
+                sortByItemCode(Array.from(itemPickerElement.options, o => o.value))
+                    .forEach(function(id) {
+                        const option = Array.from(itemPickerElement.options).find(o => o.value === id);
+                        itemPickerElement.appendChild(option);
+                    });
+
                 const itemPicker = new TomSelect(itemPickerElement, {
                     plugins: ['remove_button'],
                     create: false,
                     maxItems: null,
+                    maxOptions: null,
                     placeholder: 'Search and select items...',
-                    dropdownParent: 'body'
+                    dropdownParent: 'body',
+                    // 2. Dropdown keeps this order, even while searching
+                    sortField: [{ field: '$order' }, { field: '$score' }]
+                });
+
+                // 3. Re-order the selected tags after every selection
+                itemPicker.on('change', function() {
+                    setTimeout(function() {
+                        itemPicker.setValue(sortByItemCode(itemPicker.getValue()), true);
+                    }, 0);
                 });
 
                 const supplierPicker = new TomSelect(supplierSelect, {
@@ -507,6 +521,7 @@
                         row.innerHTML = `
                 <td>
                     ${escapeHtml(itemPicker.options[id].text)}
+                    <small class="d-block text-muted">${escapeHtml(itemCodeMap.get(String(id)) || '')}</small>
                     <input type="hidden" name="items[${index}][item_id]" value="${escapeHtml(id)}">
                 </td>
                 <td>
