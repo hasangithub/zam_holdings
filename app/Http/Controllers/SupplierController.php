@@ -526,7 +526,7 @@ class SupplierController extends Controller
         $paymentSubLedgers = SubLedger::where(
             'ledger_id',
             1
-        )->get();
+        )->where('branch_id', auth()->user()->branch_id)->get();
 
 
         return view(

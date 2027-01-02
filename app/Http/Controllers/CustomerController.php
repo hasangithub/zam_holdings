@@ -333,7 +333,7 @@ class CustomerController extends Controller
             $balance = $ledger->last()['balance'] ?? 0;
         }
 
-        $paymentSubLedgers = SubLedger::where('ledger_id', 1)->get();
+        $paymentSubLedgers = SubLedger::where('ledger_id', 1)->where('branch_id', auth()->user()->branch_id)->get();
 
         $currencyOptions = [
             'USD' => 'US Dollar',
