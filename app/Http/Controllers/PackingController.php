@@ -150,14 +150,16 @@ class PackingController extends Controller
             ->orderBy('item_code')
             ->get();
 
-        $customers = Customer::orderBy('name')->get();
+        $customers = Customer::where('branch_id', $branchId)
+            ->orderBy('name')
+            ->get();
 
         return view('packings.create', compact('items', 'customers'));
     }
 
     public function store(Request $request)
     {
-         $branchId = (int) auth()->user()->branch_id;
+        $branchId = (int) auth()->user()->branch_id;
         // STEP 1: Select Items and Customers
         if ($request->step == 1) {
 
