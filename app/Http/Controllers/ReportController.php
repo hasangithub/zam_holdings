@@ -27,7 +27,8 @@ class ReportController extends Controller
 
         $query = SaleItem::query()
             ->join('items', 'sale_items.item_id', '=', 'items.id')
-            ->join('sales', 'sale_items.sale_id', '=', 'sales.id');
+            ->join('sales', 'sale_items.sale_id', '=', 'sales.id')
+            ->where('sales.branch_id', auth()->user()->branch_id);
 
         if ($from) {
             $query->whereDate('sales.sale_date', '>=', $from);
