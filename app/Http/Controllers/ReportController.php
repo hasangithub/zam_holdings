@@ -126,115 +126,119 @@ class ReportController extends Controller
 
 
 
-public function invoiceProfitAnalysis(Request $request)
-{
-    $sales = Sale::with('customer')
-        ->latest()
-        ->get();
-
-    $sale = null;
-    $report = null;
-    $items = collect();
-
-    // Available items for Add Item dropdown
-    $allItems = Item::orderBy('name')->get(['id', 'name']);
-
-    if ($request->filled('sale_id')) {
-
-        $sale = Sale::with('customer')
-            ->findOrFail($request->sale_id);
-
-        // Original invoice items
-        $invoiceItems = DB::table('sale_items')
-            ->join('items', 'sale_items.item_id', '=', 'items.id')
-            ->where('sale_items.sale_id', $sale->id)
-            ->select(
-                'sale_items.item_id',
-                'items.name',
-                DB::raw('SUM(sale_items.qty) as qty'),
-                DB::raw('ROUND(SUM(sale_items.qty * sale_items.base_price) / NULLIF(SUM(sale_items.qty), 0), 2) as avg_cost')
-            )
-            ->groupBy(
-                'sale_items.item_id',
-                'items.name'
-            )
-            ->orderBy('items.name')
+    public function invoiceProfitAnalysis(Request $request)
+    {
+        $sales = Sale::with('customer')
+        ->where('branch_id', auth()->user()->branch_id)
+            ->whereHas('customer', function ($q) {
+                $q->where('customer_type', 'export');
+            })
+            ->latest()
             ->get();
 
-        // Saved analysis report
-        $report = InvoiceProfitReport::with('items')
-            ->where('sale_id', $sale->id)
-            ->first();
+        $sale = null;
+        $report = null;
+        $items = collect();
 
-        $reportItems = $report
-            ? $report->items->keyBy('item_id')
-            : collect();
+        // Available items for Add Item dropdown
+        $allItems = Item::orderBy('name')->get(['id', 'name']);
 
-        // Start with original invoice items
-        $items = $invoiceItems->map(function ($invItem) use ($reportItems) {
+        if ($request->filled('sale_id')) {
 
-            $rep = $reportItems[$invItem->item_id] ?? null;
+            $sale = Sale::with('customer')
+                ->findOrFail($request->sale_id);
 
-            return (object) [
-                'item_id' => $invItem->item_id,
-                'name' => $invItem->name,
+            // Original invoice items
+            $invoiceItems = DB::table('sale_items')
+                ->join('items', 'sale_items.item_id', '=', 'items.id')
+                ->where('sale_items.sale_id', $sale->id)
+                ->select(
+                    'sale_items.item_id',
+                    'items.name',
+                    DB::raw('SUM(sale_items.qty) as qty'),
+                    DB::raw('ROUND(SUM(sale_items.qty * sale_items.base_price) / NULLIF(SUM(sale_items.qty), 0), 2) as avg_cost')
+                )
+                ->groupBy(
+                    'sale_items.item_id',
+                    'items.name'
+                )
+                ->orderBy('items.name')
+                ->get();
 
-                'qty' => $invItem->qty,
+            // Saved analysis report
+            $report = InvoiceProfitReport::with('items')
+                ->where('sale_id', $sale->id)
+                ->first();
 
-                'analysis_qty' => $rep->qty ?? $invItem->qty,
+            $reportItems = $report
+                ? $report->items->keyBy('item_id')
+                : collect();
 
-                'avg_cost' => $invItem->avg_cost,
+            // Start with original invoice items
+            $items = $invoiceItems->map(function ($invItem) use ($reportItems) {
 
-                'sale_price_usd' => $rep->sale_price_usd ?? 0,
+                $rep = $reportItems[$invItem->item_id] ?? null;
 
-                'market_price' => $rep->market_price ?? 0,
-            ];
-        });
+                return (object) [
+                    'item_id' => $invItem->item_id,
+                    'name' => $invItem->name,
 
-        // Add saved additional items
-        foreach ($reportItems as $rep) {
+                    'qty' => $invItem->qty,
 
-            // Skip items already in original invoice
-            if ($items->contains('item_id', $rep->item_id)) {
-                continue;
+                    'analysis_qty' => $rep->qty ?? $invItem->qty,
+
+                    'avg_cost' => $invItem->avg_cost,
+
+                    'sale_price_usd' => $rep->sale_price_usd ?? 0,
+
+                    'market_price' => $rep->market_price ?? 0,
+                ];
+            });
+
+            // Add saved additional items
+            foreach ($reportItems as $rep) {
+
+                // Skip items already in original invoice
+                if ($items->contains('item_id', $rep->item_id)) {
+                    continue;
+                }
+
+                $item = $allItems->firstWhere('id', $rep->item_id);
+
+                if (!$item) {
+                    continue;
+                }
+
+                $items->push((object) [
+                    'item_id' => $rep->item_id,
+                    'name' => $item->name,
+
+                    // Not in original invoice
+                    'qty' => 0,
+
+                    'analysis_qty' => $rep->qty,
+
+                    // No average cost calculation
+                    'avg_cost' => 0,
+
+                    'sale_price_usd' => $rep->sale_price_usd ?? 0,
+
+                    'market_price' => $rep->market_price ?? 0,
+                ]);
             }
-
-            $item = $allItems->firstWhere('id', $rep->item_id);
-
-            if (!$item) {
-                continue;
-            }
-
-            $items->push((object) [
-                'item_id' => $rep->item_id,
-                'name' => $item->name,
-
-                // Not in original invoice
-                'qty' => 0,
-
-                'analysis_qty' => $rep->qty,
-
-                // No average cost calculation
-                'avg_cost' => 0,
-
-                'sale_price_usd' => $rep->sale_price_usd ?? 0,
-
-                'market_price' => $rep->market_price ?? 0,
-            ]);
         }
-    }
 
-    return view(
-        'reports.invoice-profit-analysis',
-        compact(
-            'sales',
-            'sale',
-            'items',
-            'report',
-            'allItems'
-        )
-    );
-}
+        return view(
+            'reports.invoice-profit-analysis',
+            compact(
+                'sales',
+                'sale',
+                'items',
+                'report',
+                'allItems'
+            )
+        );
+    }
 
 
 
@@ -490,7 +494,7 @@ public function invoiceProfitAnalysis(Request $request)
             ->orderBy('name')
             ->get();
 
-        
+
 
         $customers->each(function ($customer) {
 
@@ -508,7 +512,7 @@ public function invoiceProfitAnalysis(Request $request)
                 ($customer->total_paid ?? 0);
         });
 
-        
+
 
         return view('reports.customer-summary-local', compact(
             'customers'
@@ -518,7 +522,7 @@ public function invoiceProfitAnalysis(Request $request)
     public function customerSummaryExport(Request $request)
     {
         $customers = Customer::query()
-         ->select('customers.*')
+            ->select('customers.*')
             ->where('branch_id', auth()->user()->branch_id)
             ->where('customer_type', 'export')
             ->selectSub(function ($query) {
