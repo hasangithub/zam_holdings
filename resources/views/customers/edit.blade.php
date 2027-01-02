@@ -44,32 +44,6 @@
                             </div>
 
                         </div>
-
-                        <div class="col-md-4">
-
-                            <div class="form-group">
-
-                                <label>
-                                    Customer Code
-                                    <span class="text-danger">*</span>
-                                </label>
-
-                                <input type="text"
-                                       name="customer_code"
-                                       value="{{ old('customer_code', $customer->customer_code) }}"
-                                       class="form-control text-uppercase"
-                                       maxlength="3"
-                                       placeholder="ABC"
-                                       required>
-
-                                <small class="text-muted">
-                                    Used for invoice numbering
-                                </small>
-
-                            </div>
-
-                        </div>
-
                     </div>
 
                     <div class="row">

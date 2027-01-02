@@ -79,7 +79,7 @@ class CustomerController extends Controller
         return redirect()->route('customers.local')->with('success', 'Local Customer created successfully.');
     }
 
-    public function edit($id)
+    public function edit(int $id)
     {
         $customer = Customer::findOrFail($id);
 
@@ -90,7 +90,7 @@ class CustomerController extends Controller
         return view('customers.edit', compact('customer'));
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, int $id)
     {
         $customer = Customer::findOrFail($id);
 
@@ -100,7 +100,11 @@ class CustomerController extends Controller
 
         $customer->update($request->all());
 
-        return redirect()->route('customers.index');
+        if ($request->customer_type == 'export') {
+            return redirect()->route('customers.export');
+        } 
+
+        return redirect()->route('customers.local');
     }
 
     public function destroy($id)
