@@ -150,7 +150,7 @@ class PackingController extends Controller
             ->orderBy('item_code')
             ->get();
 
-        $customers = Customer::where('branch_id', $branchId)
+        $customers = Customer::where('branch_id', $branchId)->where('customer_type', 'export')
             ->orderBy('name')
             ->get();
 
